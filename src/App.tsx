@@ -1,0 +1,881 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Bookmark } from 'lucide-react';
+import {
+  CATALOG,
+  INITIAL_DOWNLOAD_IDS,
+  INITIAL_HISTORY_IDS,
+  INITIAL_WATCHLIST_IDS,
+  type NetworkId,
+  type TitleItem,
+} from './data/catalog';
+import {
+  filterCatalog,
+  getHeroItems,
+  getVisibleSlice,
+  pushHistoryId,
+  toggleIdInList,
+  type FeedMode,
+} from './utils/catalog';
+import {
+  FOOTBALL_MATCHES,
+  type FootballDayId,
+  type FootballNewsTab,
+  type FootballTVFilter,
+  type FootballVideo,
+} from './data/football';
+import { countLiveMatchesForDay } from './utils/football';
+import { ContentRail } from './components/ContentRail';
+import { DetailSheet } from './components/DetailSheet';
+import {
+  GlassDock,
+  type AppMode,
+  type DockMode,
+  type FootballTab,
+  type NavTab,
+} from './components/GlassDock';
+import { HalftoneBackdrop } from './components/HalftoneBackdrop';
+import { Header, type UtilityPanel } from './components/Header';
+import { HeroCarousel } from './components/HeroCarousel';
+import { PlayerOverlay } from './components/PlayerOverlay';
+import { PosterArt } from './components/PosterArt';
+import { UtilityDrawer, type ThemeMode } from './components/UtilityDrawer';
+import { FootballHome } from './components/football/FootballHome';
+import { FootballMatches } from './components/football/FootballMatches';
+import { FootballTVHub } from './components/football/FootballTVHub';
+import { AllChannelsSheet } from './components/football/AllChannelsSheet';
+import {
+  LiveMatchPlayer,
+  type ActiveBroadcast,
+} from './components/football/LiveMatchPlayer';
+import { TikTokVideoViewer } from './components/football/TikTokVideoViewer';
+
+const STORAGE_KEYS = {
+  watchlist: 'kinovolt.watchlist',
+  downloads: 'kinovolt.downloads',
+  history: 'kinovolt.history',
+  theme: 'kinovolt.theme',
+  followedMatches: 'kinovolt.football.followed',
+  likedNews: 'kinovolt.football.liked',
+  savedNews: 'kinovolt.football.saved',
+  likedVideos: 'kinovolt.football.likedVideos',
+  myClub: 'kinovolt.football.club',
+};
+
+function readStoredList(key: string, fallback: string[]): string[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readStoredTheme(): ThemeMode {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.theme);
+    if (raw === 'forest' || raw === 'voltage' || raw === 'obsidian') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'forest';
+}
+
+const MOVIE_FILTERS: Array<{ id: NetworkId | 'all'; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'prime-studio', label: 'Prime' },
+  { id: 'volt-plus', label: 'Volt+' },
+  { id: 'atelier', label: 'Atelier' },
+];
+
+const SERIES_GENRES = ['All', 'Drama', 'Crime', 'Fantasy', 'Docuseries', 'Variety'];
+
+export default function App() {
+  const [dockMode, setDockMode] = useState<DockMode>('hub');
+  const [appMode, setAppMode] = useState<AppMode>('movies');
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [footballTab, setFootballTab] = useState<FootballTab>('home');
+  const [footballNewsTab, setFootballNewsTab] = useState<FootballNewsTab>('for-you');
+  const [footballDay, setFootballDay] = useState<FootballDayId>('today');
+  const [footballTVFilter, setFootballTVFilter] = useState<FootballTVFilter>('all');
+  const [feedMode, setFeedMode] = useState<FeedMode>('trending');
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  const [movieNetwork, setMovieNetwork] = useState<NetworkId | 'all'>('all');
+  const [movieLimit, setMovieLimit] = useState(6);
+
+  const [seriesGenre, setSeriesGenre] = useState('All');
+  const [seriesLimit, setSeriesLimit] = useState(6);
+
+  const [selectedTitle, setSelectedTitle] = useState<TitleItem | null>(null);
+  const [playingTitle, setPlayingTitle] = useState<TitleItem | null>(null);
+  const [activeBroadcast, setActiveBroadcast] = useState<ActiveBroadcast | null>(null);
+  const [allChannelsOpen, setAllChannelsOpen] = useState(false);
+  const [videoFeedList, setVideoFeedList] = useState<FootballVideo[]>([]);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [utilityPanel, setUtilityPanel] = useState<UtilityPanel>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [hintMessage, setHintMessage] = useState<string | null>(null);
+
+  const [watchlist, setWatchlist] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.watchlist, INITIAL_WATCHLIST_IDS)
+  );
+  const [downloads, setDownloads] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.downloads, INITIAL_DOWNLOAD_IDS)
+  );
+  const [history, setHistory] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.history, INITIAL_HISTORY_IDS)
+  );
+  const [followedMatches, setFollowedMatches] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.followedMatches, [])
+  );
+  const [likedNews, setLikedNews] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.likedNews, [])
+  );
+  const [savedNews, setSavedNews] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.savedNews, [])
+  );
+  const [likedVideos, setLikedVideos] = useState<string[]>(() =>
+    readStoredList(STORAGE_KEYS.likedVideos, [])
+  );
+  const [myClubId, setMyClubId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(STORAGE_KEYS.myClub) || 'newcastle';
+    } catch {
+      return 'newcastle';
+    }
+  });
+  const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
+
+  // Sync theme attribute to <html>
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.theme, theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.watchlist, JSON.stringify(watchlist));
+    } catch {
+      // ignore
+    }
+  }, [watchlist]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.downloads, JSON.stringify(downloads));
+    } catch {
+      // ignore
+    }
+  }, [downloads]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+    } catch {
+      // ignore
+    }
+  }, [history]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.followedMatches, JSON.stringify(followedMatches));
+    } catch {
+      // ignore
+    }
+  }, [followedMatches]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.likedNews, JSON.stringify(likedNews));
+    } catch {
+      // ignore
+    }
+  }, [likedNews]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.savedNews, JSON.stringify(savedNews));
+    } catch {
+      // ignore
+    }
+  }, [savedNews]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.likedVideos, JSON.stringify(likedVideos));
+    } catch {
+      // ignore
+    }
+  }, [likedVideos]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.myClub, myClubId);
+    } catch {
+      // ignore
+    }
+  }, [myClubId]);
+
+  useEffect(() => {
+    if (!hintMessage) return;
+    const t = window.setTimeout(() => setHintMessage(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [hintMessage]);
+
+  // Escape closes topmost modal/drawer/player (TikTokVideoViewer & AllChannelsSheet handle their own Escape)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (activeVideoId || allChannelsOpen) return;
+      if (activeBroadcast) setActiveBroadcast(null);
+      else if (playingTitle) setPlayingTitle(null);
+      else if (selectedTitle) setSelectedTitle(null);
+      else if (utilityPanel) setUtilityPanel(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeVideoId, allChannelsOpen, activeBroadcast, playingTitle, selectedTitle, utilityPanel]);
+
+  const heroItems = useMemo(() => getHeroItems(CATALOG, feedMode), [feedMode]);
+
+  const trendingRail = useMemo(
+    () =>
+      [...CATALOG]
+        .filter((i) => i.trendingRank !== undefined)
+        .sort((a, b) => (a.trendingRank ?? 99) - (b.trendingRank ?? 99)),
+    []
+  );
+  const primeRail = useMemo(() => filterCatalog(CATALOG, { network: 'prime-studio' }), []);
+  const voltRail = useMemo(() => filterCatalog(CATALOG, { network: 'volt-plus' }), []);
+  const moviesRail = useMemo(() => filterCatalog(CATALOG, { kind: 'movie' }), []);
+  const latestMoviesRail = useMemo(
+    () => CATALOG.filter((i) => i.kind === 'movie' && i.isLatest),
+    []
+  );
+  const seriesRail = useMemo(() => filterCatalog(CATALOG, { kind: 'series' }), []);
+  const animeRail = useMemo(() => filterCatalog(CATALOG, { kind: 'anime' }), []);
+  const upcomingRail = useMemo(() => CATALOG.filter((i) => i.isUpcoming), []);
+
+  const filteredMovies = useMemo(
+    () => filterCatalog(CATALOG, { kind: 'movie', network: movieNetwork }),
+    [movieNetwork]
+  );
+  const movieSlice = useMemo(
+    () => getVisibleSlice(filteredMovies, movieLimit),
+    [filteredMovies, movieLimit]
+  );
+
+  const filteredSeries = useMemo(
+    () =>
+      filterCatalog(CATALOG, {
+        kind: 'series',
+        genre: seriesGenre === 'All' ? 'all' : seriesGenre,
+      }),
+    [seriesGenre]
+  );
+  const seriesSlice = useMemo(
+    () => getVisibleSlice(filteredSeries, seriesLimit),
+    [filteredSeries, seriesLimit]
+  );
+
+  const watchlistItems = useMemo(() => {
+    const byId = new Map(CATALOG.map((i) => [i.id, i]));
+    return watchlist.map((id) => byId.get(id)).filter(Boolean) as TitleItem[];
+  }, [watchlist]);
+
+  const relatedItems = useMemo(() => {
+    if (!selectedTitle) return [];
+    return CATALOG.filter(
+      (i) =>
+        i.id !== selectedTitle.id &&
+        (i.kind === selectedTitle.kind ||
+          i.genres.some((g) => selectedTitle.genres.includes(g)))
+    ).slice(0, 4);
+  }, [selectedTitle]);
+
+  const handleOpenDetail = (item: TitleItem) => {
+    setUtilityPanel(null);
+    setSelectedTitle(item);
+    setHistory((prev) => pushHistoryId(prev, item.id));
+  };
+
+  const handlePlay = (item: TitleItem) => {
+    setSelectedTitle(null);
+    setUtilityPanel(null);
+    setPlayingTitle(item);
+    setHistory((prev) => pushHistoryId(prev, item.id));
+  };
+
+  const handleTabChange = (tab: NavTab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFeedModeChange = (mode: FeedMode) => {
+    setFeedMode(mode);
+    setHeroIndex(0);
+  };
+
+  const handleJumpToNetwork = (network: NetworkId) => {
+    setMovieNetwork(network);
+    setMovieLimit(9);
+    handleTabChange('movies');
+  };
+
+  const handleSelectMoviesIcon = () => {
+    setAppMode('movies');
+    if (dockMode === 'movies') {
+      setActiveTab('movies');
+    } else {
+      setDockMode('movies');
+      setActiveTab('home');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectFootballIcon = () => {
+    setDockMode('football');
+    setAppMode('football');
+    setFootballTab('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectHomeIcon = () => {
+    // Clicking Home collapses the expanded dock back to the 3-icon hub (Movies · Home · Football)
+    // and lands on the current section's Home screen.
+    if (dockMode === 'football') {
+      setAppMode('football');
+      setFootballTab('home');
+    } else {
+      setAppMode('movies');
+      setActiveTab('home');
+    }
+    setDockMode('hub');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFootballTabChange = (tab: FootballTab) => {
+    setDockMode('football');
+    setAppMode('football');
+    setFootballTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const activeHero = heroItems[heroIndex % heroItems.length];
+  const liveTodayCount = useMemo(
+    () => countLiveMatchesForDay(FOOTBALL_MATCHES, 'today'),
+    []
+  );
+
+  return (
+    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      {/* Subtle global analog 35mm film grain layer */}
+      <div className="film-grain-layer" aria-hidden="true" />
+
+      <Header
+        appMode={appMode}
+        isHome={appMode === 'movies' && activeTab === 'home'}
+        feedMode={feedMode}
+        myClubId={myClubId}
+        onFeedModeChange={handleFeedModeChange}
+        onLogoClick={() =>
+          appMode === 'football'
+            ? handleFootballTabChange('home')
+            : handleTabChange('home')
+        }
+        onOpenPanel={setUtilityPanel}
+        onInboxClick={() => setHintMessage('No new matchday alerts')}
+        downloadCount={downloads.length}
+      />
+
+      <main className="pb-28 sm:pb-32">
+        {/* FOOTBALL MODE */}
+        {appMode === 'football' && (
+          <>
+            {footballTab === 'home' && (
+              <FootballHome
+                activeTab={footballNewsTab}
+                onTabChange={setFootballNewsTab}
+                likedNewsIds={likedNews}
+                onToggleLike={(id) => setLikedNews((prev) => toggleIdInList(prev, id))}
+                savedNewsIds={savedNews}
+                onToggleSave={(id) => setSavedNews((prev) => toggleIdInList(prev, id))}
+                onJumpToMatches={() => handleFootballTabChange('matches')}
+                onFrozenHint={(msg) => setHintMessage(msg)}
+              />
+            )}
+
+            {footballTab === 'matches' && (
+              <FootballMatches
+                activeDay={footballDay}
+                onDayChange={setFootballDay}
+                followedMatchIds={followedMatches}
+                onToggleFollowMatch={(id) =>
+                  setFollowedMatches((prev) => toggleIdInList(prev, id))
+                }
+                onFrozenHint={(msg) => setHintMessage(msg)}
+              />
+            )}
+
+            {footballTab === 'tv' && (
+              <FootballTVHub
+                activeFilter={footballTVFilter}
+                onFilterChange={setFootballTVFilter}
+                onWatchEvent={(event) => setActiveBroadcast({ kind: 'event', event })}
+                onWatchChannel={(channel) =>
+                  setActiveBroadcast({ kind: 'channel', channel })
+                }
+                onOpenAllChannels={() => setAllChannelsOpen(true)}
+                onOpenVideo={(video, list) => {
+                  setVideoFeedList(list);
+                  setActiveVideoId(video.id);
+                }}
+                onFrozenHint={(msg) => setHintMessage(msg)}
+                autoSlidePaused={Boolean(
+                  activeBroadcast || utilityPanel || activeVideoId || allChannelsOpen
+                )}
+              />
+            )}
+          </>
+        )}
+
+        {/* HOME VIEW */}
+        {appMode === 'movies' && activeTab === 'home' && (
+          <>
+            <HeroCarousel
+              items={heroItems}
+              activeIndex={heroIndex}
+              feedMode={feedMode}
+              autoSlidePaused={Boolean(
+                selectedTitle || playingTitle || utilityPanel || appMode !== 'movies'
+              )}
+              onFeedModeChange={handleFeedModeChange}
+              onIndexChange={setHeroIndex}
+              onOpenDetail={handleOpenDetail}
+              onPlay={handlePlay}
+              onToggleWatchlist={(id) => setWatchlist((prev) => toggleIdInList(prev, id))}
+              isSaved={activeHero ? watchlist.includes(activeHero.id) : false}
+            />
+
+            <div className="space-y-3 sm:space-y-5">
+              <ContentRail
+                title="Trending"
+                items={trendingRail}
+                actionLabel="More"
+                onAction={() => handleTabChange('movies')}
+                onSelect={handleOpenDetail}
+              />
+
+              {/* Streaming on OTT minimal visual band */}
+              <div className="relative my-3 overflow-hidden border-y border-white/[0.06] bg-[#061307]/60 py-4 sm:my-5 sm:py-5">
+                <HalftoneBackdrop variant="band" accentHex="#fd3e00" />
+                <div className="relative mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-[6px] w-[6px] shrink-0 bg-[#fd3e00]" aria-hidden="true" />
+                    <h2 className="font-display text-[19px] font-bold tracking-[-0.02em] text-[#f4f7f4] sm:text-[22px]">
+                      Networks
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMovieNetwork('all');
+                      handleTabChange('movies');
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/[0.07] px-3.5 py-2 text-[12.5px] font-semibold text-[#fd3e00] ring-1 ring-white/12 backdrop-blur-md transition-all hover:bg-[#fd3e00] hover:text-[#041404] hover:ring-[#fd3e00]"
+                  >
+                    All OTT
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  </button>
+                </div>
+              </div>
+
+              <ContentRail
+                title="Prime Originals"
+                items={primeRail}
+                actionLabel="More"
+                onAction={() => handleJumpToNetwork('prime-studio')}
+                onSelect={handleOpenDetail}
+              />
+
+              <ContentRail
+                title="Volt+ Studio"
+                items={voltRail}
+                actionLabel="More"
+                onAction={() => handleJumpToNetwork('volt-plus')}
+                onSelect={handleOpenDetail}
+              />
+
+              <ContentRail
+                title="Movies"
+                items={moviesRail}
+                actionLabel="More"
+                onAction={() => {
+                  setMovieNetwork('all');
+                  handleTabChange('movies');
+                }}
+                onSelect={handleOpenDetail}
+              />
+
+              <ContentRail
+                title="Latest Movies"
+                items={latestMoviesRail}
+                actionLabel="More"
+                onAction={() => {
+                  setMovieNetwork('all');
+                  handleTabChange('movies');
+                }}
+                onSelect={handleOpenDetail}
+              />
+
+              <ContentRail
+                title="TV Shows"
+                items={seriesRail}
+                actionLabel="More"
+                onAction={() => handleTabChange('series')}
+                onSelect={handleOpenDetail}
+              />
+
+              <ContentRail
+                title="Anime"
+                items={animeRail}
+                actionLabel="More"
+                onAction={() => handleTabChange('series')}
+                onSelect={handleOpenDetail}
+              />
+
+              <ContentRail
+                title="Upcoming"
+                items={upcomingRail}
+                actionLabel="More"
+                onAction={() => handleTabChange('movies')}
+                onSelect={handleOpenDetail}
+              />
+            </div>
+          </>
+        )}
+
+        {/* MOVIES VIEW */}
+        {appMode === 'movies' && activeTab === 'movies' && (
+          <section className="relative mx-auto w-full max-w-[1440px] px-4 pt-[72px] sm:px-6 md:pt-20 lg:px-10">
+            <HalftoneBackdrop variant="corner" accentHex="#fd3e00" />
+            {/* Single scrollable top row */}
+            <div
+              className="relative flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+              role="group"
+              aria-label="Filter movies by network"
+            >
+              <h1 className="font-display mr-2 shrink-0 text-[22px] font-bold tracking-[-0.025em] text-[#f4f7f4]">
+                Movies
+              </h1>
+              {MOVIE_FILTERS.map((filter) => {
+                const active = movieNetwork === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => {
+                      setMovieNetwork(filter.id);
+                      setMovieLimit(6);
+                    }}
+                    aria-pressed={active}
+                    className={`h-9 shrink-0 whitespace-nowrap rounded-xl px-4 text-[13px] font-semibold transition-all duration-150 ${
+                      active
+                        ? 'bg-[#fd3e00] text-[#051605] shadow-[0_6px_18px_rgba(253,62,0,0.3)]'
+                        : 'bg-[var(--bg-elevated)] text-[#dce6dd] ring-1 ring-white/10 hover:bg-white/12'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-5 lg:grid-cols-6">
+              {movieSlice.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleOpenDetail(item)}
+                  className="group text-left transition-transform duration-200 ease-cinema hover:-translate-y-1"
+                >
+                  <PosterArt
+                    item={item}
+                    showTitle={false}
+                    className="aspect-[2/3] w-full group-hover:ring-[#fd3e00]/50"
+                  />
+                  <p className="mt-2 line-clamp-2 text-[13px] leading-[1.3] font-semibold text-[#eef3ef] sm:text-[14px]">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 truncate text-[12px] text-[#7c907e]">
+                    {item.network === 'volt-plus' ? 'Volt+' : item.network === 'prime-studio' ? 'Prime' : 'Atelier'}
+                    <span aria-hidden="true"> · </span>
+                    <span className="tabular-nums">{item.year}</span>
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            {movieSlice.hasMore && (
+              <div className="mt-8">
+                <button
+                  type="button"
+                  onClick={() => setMovieLimit((n) => n + 6)}
+                  className="flex h-12 w-full items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-[13px] font-bold tracking-[0.08em] text-[#f4f7f4] uppercase ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:text-[#fd3e00]"
+                >
+                  Load More ({movieSlice.remaining} remaining)
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TV SERIES VIEW */}
+        {appMode === 'movies' && activeTab === 'series' && (
+          <section className="relative mx-auto w-full max-w-[1440px] px-4 pt-[72px] sm:px-6 md:pt-20 lg:px-10">
+            <HalftoneBackdrop variant="corner" accentHex="#3da846" />
+            {/* Single scrollable top row */}
+            <div
+              className="relative flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+              role="group"
+              aria-label="Filter series by genre"
+            >
+              <h1 className="font-display mr-2 shrink-0 text-[22px] font-bold tracking-[-0.025em] text-[#f4f7f4]">
+                Series
+              </h1>
+              {SERIES_GENRES.map((genre) => {
+                const active = seriesGenre === genre;
+                return (
+                  <button
+                    key={genre}
+                    type="button"
+                    onClick={() => {
+                      setSeriesGenre(genre);
+                      setSeriesLimit(6);
+                    }}
+                    aria-pressed={active}
+                    className={`h-9 shrink-0 whitespace-nowrap rounded-xl px-4 text-[13px] font-semibold transition-all duration-150 ${
+                      active
+                        ? 'bg-[#fd3e00] text-[#051605] shadow-[0_6px_18px_rgba(253,62,0,0.3)]'
+                        : 'bg-[var(--bg-elevated)] text-[#dce6dd] ring-1 ring-white/10 hover:bg-white/12'
+                    }`}
+                  >
+                    {genre}
+                  </button>
+                );
+              })}
+            </div>
+
+            {seriesSlice.items.length === 0 ? (
+              <div className="mt-10 rounded-2xl bg-[var(--bg-surface)] px-6 py-14 text-center ring-1 ring-white/8">
+                <p className="text-[15px] font-semibold text-[#e6eee7]">
+                  No series found for {seriesGenre}.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSeriesGenre('All')}
+                  className="mt-3 text-[13px] font-semibold text-[#fd3e00]"
+                >
+                  Show all series
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-5 lg:grid-cols-6">
+                {seriesSlice.items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleOpenDetail(item)}
+                    className="group text-left transition-transform duration-200 ease-cinema hover:-translate-y-1"
+                  >
+                    <PosterArt
+                      item={item}
+                      showTitle={false}
+                      className="aspect-[2/3] w-full group-hover:ring-[#fd3e00]/50"
+                    />
+                    <p className="mt-2 line-clamp-2 text-[13px] leading-[1.3] font-semibold text-[#eef3ef] sm:text-[14px]">
+                      {item.title}
+                    </p>
+                    <p className="mt-0.5 truncate text-[12px] text-[#7c907e]">
+                      {item.genres[0]}
+                      <span aria-hidden="true"> · </span>
+                      <span className="tabular-nums">{item.year}</span>
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {seriesSlice.hasMore && (
+              <div className="mt-8">
+                <button
+                  type="button"
+                  onClick={() => setSeriesLimit((n) => n + 6)}
+                  className="flex h-12 w-full items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-[13px] font-bold tracking-[0.08em] text-[#f4f7f4] uppercase ring-1 ring-white/10 transition-colors hover:bg-white/14 hover:text-[#fd3e00]"
+                >
+                  Load More ({seriesSlice.remaining} remaining)
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* WATCH LIST VIEW */}
+        {appMode === 'movies' && activeTab === 'watchlist' && (
+          <section className="relative mx-auto w-full max-w-[1440px] px-4 pt-20 sm:px-6 md:pt-24 lg:px-10">
+            <HalftoneBackdrop variant="corner" accentHex="#fd3e00" />
+            <div className="relative flex items-end justify-between gap-4">
+              <div>
+                <h1 className="font-display text-[30px] font-bold tracking-[-0.03em] text-[#fd3e00] sm:text-[36px]">
+                  Watch List
+                </h1>
+                <p className="mt-1 text-[14px] text-[#8ea190]">
+                  Saved for your next session · <span className="tabular-nums">{watchlistItems.length}</span> titles
+                </p>
+              </div>
+              {watchlistItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setWatchlist([])}
+                  className="text-[13px] font-semibold text-[#a7b8a8] transition-colors hover:text-[#fd3e00]"
+                >
+                  Clear list
+                </button>
+              )}
+            </div>
+
+            {watchlistItems.length === 0 ? (
+              <div className="mt-10 flex flex-col items-center rounded-2xl bg-[var(--bg-surface)] px-6 py-16 text-center ring-1 ring-white/8">
+                <Bookmark className="h-9 w-9 text-[#fd3e00]/80" strokeWidth={1.6} />
+                <p className="font-display mt-4 text-[20px] font-bold text-[#f4f7f4]">
+                  Your watch list is empty
+                </p>
+                <p className="mt-1.5 max-w-sm text-[14px] text-[#8ea190]">
+                  Tap Add List on any featured film, series, or anime to keep it ready here.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('home')}
+                  className="mt-6 h-11 rounded-full bg-[#fd3e00] px-6 text-[13.5px] font-bold text-[#051605] transition-colors hover:bg-[#ff5822]"
+                >
+                  Explore Catalog
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-5 lg:grid-cols-6">
+                {watchlistItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleOpenDetail(item)}
+                    className="group text-left transition-transform duration-200 ease-cinema hover:-translate-y-1"
+                  >
+                    <PosterArt
+                      item={item}
+                      showTitle={false}
+                      className="aspect-[2/3] w-full group-hover:ring-[#fd3e00]/50"
+                    />
+                    <p className="mt-2 line-clamp-2 text-[13px] leading-[1.3] font-semibold text-[#eef3ef] sm:text-[14px]">
+                      {item.title}
+                    </p>
+                    <p className="mt-0.5 truncate text-[12px] text-[#7c907e]">
+                      {item.runtime}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Quiet minimalist colophon */}
+        <footer className="mx-auto mt-10 w-full max-w-[1440px] px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center justify-between border-t border-white/[0.06] pt-4 text-[11.5px] text-[#5e7160]">
+            <span className="font-display font-semibold text-[#8ea190]">KinoVolt</span>
+            <span className="tabular-nums">2026</span>
+          </div>
+        </footer>
+      </main>
+
+      {/* Subtle transient whisper feedback for frozen/preview actions */}
+      {hintMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-fade-in pointer-events-none fixed inset-x-0 bottom-[88px] z-[60] flex justify-center px-4 sm:bottom-[96px]"
+        >
+          <span className="glass-dock inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-[#f4f7f4]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#fd3e00]" aria-hidden="true" />
+            {hintMessage}
+          </span>
+        </div>
+      )}
+
+      {/* Unified sliding glassmorphism navigation dock (3 buttons on open -> 6 smooth sliding slots) */}
+      <GlassDock
+        dockMode={dockMode}
+        activeTab={activeTab}
+        footballTab={footballTab}
+        onSelectMoviesIcon={handleSelectMoviesIcon}
+        onSelectFootballIcon={handleSelectFootballIcon}
+        onSelectHomeIcon={handleSelectHomeIcon}
+        onTabChange={handleTabChange}
+        onFootballTabChange={handleFootballTabChange}
+        watchlistCount={watchlist.length}
+        liveMatchCount={liveTodayCount}
+      />
+
+      {/* Interactive overlays */}
+      <DetailSheet
+        item={selectedTitle}
+        related={relatedItems}
+        isSaved={selectedTitle ? watchlist.includes(selectedTitle.id) : false}
+        isDownloaded={selectedTitle ? downloads.includes(selectedTitle.id) : false}
+        onClose={() => setSelectedTitle(null)}
+        onPlay={handlePlay}
+        onToggleWatchlist={(id) => setWatchlist((prev) => toggleIdInList(prev, id))}
+        onToggleDownload={(id) => setDownloads((prev) => toggleIdInList(prev, id))}
+        onSelectRelated={handleOpenDetail}
+      />
+
+      <PlayerOverlay item={playingTitle} onClose={() => setPlayingTitle(null)} />
+      <AllChannelsSheet
+        open={allChannelsOpen}
+        onClose={() => setAllChannelsOpen(false)}
+        onWatchChannel={(channel) => setActiveBroadcast({ kind: 'channel', channel })}
+      />
+      <LiveMatchPlayer broadcast={activeBroadcast} onClose={() => setActiveBroadcast(null)} />
+      <TikTokVideoViewer
+        videos={videoFeedList}
+        initialVideoId={activeVideoId}
+        likedVideoIds={likedVideos}
+        onToggleLikeVideo={(id) => setLikedVideos((prev) => toggleIdInList(prev, id))}
+        onShareHint={setHintMessage}
+        onClose={() => setActiveVideoId(null)}
+      />
+
+      <UtilityDrawer
+        panel={utilityPanel}
+        catalog={CATALOG}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        historyIds={history}
+        downloadIds={downloads}
+        onClearHistory={() => setHistory([])}
+        onRemoveDownload={(id) => setDownloads((prev) => prev.filter((d) => d !== id))}
+        onSelectTitle={handleOpenDetail}
+        onClose={() => setUtilityPanel(null)}
+        theme={theme}
+        onThemeChange={setTheme}
+        myClubId={myClubId}
+        onMyClubChange={setMyClubId}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KinoVolt",
+  "description": "High-contrast streaming catalog interface featuring Forest Voltage surfaces, Blaze Punch accents, and sleek glassmorphism icon navigation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

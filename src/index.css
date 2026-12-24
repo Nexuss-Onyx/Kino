@@ -1,0 +1,394 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Core High-Contrast Palette: Forest Voltage & Blaze Punch */
+  --bg-canvas: #030b04;
+  --bg-forest: #002901;
+  --bg-surface: #071408;
+  --bg-card: #0b1c0c;
+  --bg-elevated: #0f2511;
+  --bg-glass: rgba(5, 19, 6, 0.72);
+  --bg-glass-strong: rgba(4, 15, 5, 0.88);
+  --border-subtle: rgba(235, 248, 236, 0.075);
+  --border-glass: rgba(235, 248, 236, 0.14);
+  --border-accent: rgba(253, 62, 0, 0.45);
+
+  --accent-blaze: #fd3e00;
+  --accent-blaze-hover: #ff5720;
+  --accent-blaze-soft: rgba(253, 62, 0, 0.14);
+  --accent-emerald-mist: #3da846;
+  --ink-on-blaze: #041404;
+
+  --ink-primary: #f4f7f4;
+  --ink-secondary: #a4b6a5;
+  --ink-muted: #718573;
+
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Optional viewer comfort theme: Deep Obsidian Neutral */
+:root[data-theme="obsidian"] {
+  --bg-canvas: #080a09;
+  --bg-forest: #121714;
+  --bg-surface: #0f1311;
+  --bg-card: #151a17;
+  --bg-elevated: #1c221f;
+  --bg-glass: rgba(15, 19, 17, 0.74);
+  --bg-glass-strong: rgba(12, 15, 13, 0.9);
+  --accent-emerald-mist: #7d8f82;
+}
+
+/* Optional viewer comfort theme: Forest Voltage Bold */
+:root[data-theme="voltage"] {
+  --bg-canvas: #001c01;
+  --bg-forest: #002901;
+  --bg-surface: #022703;
+  --bg-card: #053306;
+  --bg-elevated: #084009;
+  --bg-glass: rgba(0, 32, 1, 0.72);
+  --bg-glass-strong: rgba(0, 26, 1, 0.88);
+  --accent-emerald-mist: #52c95a;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle global analog 35mm film grain — grounds dark obsidian surfaces physically */
+.film-grain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.042;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  mix-blend-mode: overlay;
+}
+
+/* Crisp pixel-dither grid band (subtle 2px/6px precision stepping) */
+.pixel-matrix-band {
+  background-image:
+    linear-gradient(to right, rgba(235, 248, 236, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(235, 248, 236, 0.045) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+/* Signature stepped pixel checkerboard seam */
+.pixel-dither-seam {
+  background-image:
+    linear-gradient(45deg, rgba(253, 62, 0, 0.24) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(253, 62, 0, 0.24) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(61, 168, 70, 0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(61, 168, 70, 0.16) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+/* Halftone image tinted seamlessly via invert + screen + multiply blend */
+.halftone-art-layer {
+  isolation: isolate;
+  mix-blend-mode: screen;
+}
+
+.halftone-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: invert(1) contrast(1.45) brightness(0.95);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Machined smoked-glass floating dock */
+.glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.015) 100%
+  ),
+  var(--bg-glass);
+  backdrop-filter: blur(26px) saturate(155%);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  border: 1px solid rgba(235, 248, 236, 0.13);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.035);
+}
+
+/* Adaptive top header bar */
+.glass-bar-top {
+  background: linear-gradient(
+    to bottom,
+    rgba(3, 11, 4, 0.72) 0%,
+    rgba(3, 11, 4, 0.28) 70%,
+    rgba(3, 11, 4, 0) 100%
+  );
+  border-bottom: 1px solid transparent;
+  transition: background-color 220ms ease, border-color 220ms ease, backdrop-filter 220ms ease;
+}
+
+.glass-bar-scrolled {
+  background: rgba(3, 11, 4, 0.82);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid rgba(235, 248, 236, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="voltage"] .glass-bar-scrolled {
+  background: rgba(0, 28, 1, 0.86);
+}
+
+:root[data-theme="obsidian"] .glass-bar-scrolled {
+  background: rgba(8, 10, 9, 0.86);
+}
+
+.glass-panel {
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(30px) saturate(145%);
+  -webkit-backdrop-filter: blur(30px) saturate(145%);
+  border: 1px solid var(--border-glass);
+  box-shadow:
+    0 36px 84px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Primary Blaze Punch button tactile bevel */
+.btn-blaze {
+  background: linear-gradient(180deg, #ff541d 0%, #fd3e00 55%, #e63600 100%);
+  color: var(--ink-on-blaze);
+  box-shadow:
+    0 12px 34px rgba(253, 62, 0, 0.34),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 224, 204, 0.48),
+    inset 0 -1px 0 rgba(0, 25, 0, 0.25);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.btn-blaze:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 16px 40px rgba(253, 62, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 234, 218, 0.58);
+}
+
+.btn-blaze:active {
+  transform: scale(0.985);
+}
+
+/* Hide horizontal scrollbar while retaining smooth touch/wheel scrolling */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.ease-cinema {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-blaze);
+  outline-offset: 2px;
+}
+
+@keyframes modalRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-rise {
+  animation: modalRise 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms ease-out forwards;
+}
+
+/* Hidden-timer locomotive slide progress hairline inside the active indicator */
+@keyframes locomotiveProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.locomotive-progress-fill {
+  transform-origin: left center;
+  animation: locomotiveProgress 5600ms linear forwards;
+}
+
+.locomotive-progress-fill.paused {
+  animation-play-state: paused;
+}
+
+/* Silky hero metadata crossfade-rise on slide change */
+@keyframes heroTextGlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-glide {
+  animation: heroTextGlide 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle diagonal glass sheen sweep across posters on hover */
+.poster-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    transparent 74%
+  );
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .poster-sheen::after {
+  transform: translate3d(120%, 0, 0);
+}
+
+/* Smooth soft edge mask for horizontal poster rails */
+.rail-fade-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 2.2%,
+    black 97.2%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 2.2%,
+    black 97.2%,
+    transparent 100%
+  );
+}
+
+/* Smooth continuous sliding dock slots (zero pop / zero unmount) */
+.dock-slot {
+  transition:
+    width 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width, opacity, transform;
+}
+
+.dock-slot-closed {
+  width: 0px;
+  margin-left: 0px;
+  margin-right: 0px;
+  opacity: 0;
+  transform: scale(0.72);
+  pointer-events: none;
+}
+
+.dock-slot-open {
+  width: 44px;
+  margin-left: 2px;
+  margin-right: 2px;
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+@media (min-width: 640px) {
+  .dock-slot-open {
+    width: 52px;
+    margin-left: 3px;
+    margin-right: 3px;
+  }
+}
+
+/* Restrained live broadcast signal bar */
+@keyframes liveEq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.live-eq-bar {
+  transform-origin: bottom center;
+  animation: liveEq 1.15s ease-in-out infinite;
+}
+
+/* Live events hero locomotive bar (6000ms) */
+.locomotive-progress-fill-live {
+  transform-origin: left center;
+  animation: locomotiveProgress 6000ms linear forwards;
+}
+
+.locomotive-progress-fill-live.paused {
+  animation-play-state: paused;
+}
+
