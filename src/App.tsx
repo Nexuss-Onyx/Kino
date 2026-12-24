@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Bookmark } from 'lucide-react';
 import {
   CATALOG,
@@ -27,11 +35,16 @@ import {
 import { countLiveMatchesForDay } from './utils/football';
 import { computeDockHidden, isFastScrollVelocity } from './utils/scroll';
 import {
+  safeReadString,
+  safeReadStringList,
+  safeWriteStorage,
+} from './utils/storage';
+import {
   ScrollSkeletonView,
   type SkeletonVariant,
 } from './components/ScrollSkeletonView';
 import { ContentRail } from './components/ContentRail';
-import { DetailSheet } from './components/DetailSheet';
+import { DesktopRail } from './components/DesktopRail';
 import {
   GlassDock,
   type AppMode,
@@ -43,18 +56,49 @@ import { HalftoneBackdrop } from './components/HalftoneBackdrop';
 import { Header, type UtilityPanel } from './components/Header';
 import { HeroCarousel } from './components/HeroCarousel';
 import { MovieSuggestionBanner } from './components/MovieSuggestionBanner';
-import { PlayerOverlay } from './components/PlayerOverlay';
 import { PosterArt } from './components/PosterArt';
-import { UtilityDrawer, type ThemeMode } from './components/UtilityDrawer';
-import { FootballHome } from './components/football/FootballHome';
-import { FootballMatches } from './components/football/FootballMatches';
-import { FootballTVHub } from './components/football/FootballTVHub';
-import { AllChannelsSheet } from './components/football/AllChannelsSheet';
-import {
-  LiveMatchPlayer,
-  type ActiveBroadcast,
-} from './components/football/LiveMatchPlayer';
-import { TikTokVideoViewer } from './components/football/TikTokVideoViewer';
+import type { ThemeMode } from './components/UtilityDrawer';
+import type { ActiveBroadcast } from './components/football/LiveMatchPlayer';
+
+const DetailSheet = lazy(() =>
+  import('./components/DetailSheet').then((m) => ({ default: m.DetailSheet }))
+);
+const PlayerOverlay = lazy(() =>
+  import('./components/PlayerOverlay').then((m) => ({ default: m.PlayerOverlay }))
+);
+const UtilityDrawer = lazy(() =>
+  import('./components/UtilityDrawer').then((m) => ({ default: m.UtilityDrawer }))
+);
+const FootballHome = lazy(() =>
+  import('./components/football/FootballHome').then((m) => ({
+    default: m.FootballHome,
+  }))
+);
+const FootballMatches = lazy(() =>
+  import('./components/football/FootballMatches').then((m) => ({
+    default: m.FootballMatches,
+  }))
+);
+const FootballTVHub = lazy(() =>
+  import('./components/football/FootballTVHub').then((m) => ({
+    default: m.FootballTVHub,
+  }))
+);
+const AllChannelsSheet = lazy(() =>
+  import('./components/football/AllChannelsSheet').then((m) => ({
+    default: m.AllChannelsSheet,
+  }))
+);
+const LiveMatchPlayer = lazy(() =>
+  import('./components/football/LiveMatchPlayer').then((m) => ({
+    default: m.LiveMatchPlayer,
+  }))
+);
+const TikTokVideoViewer = lazy(() =>
+  import('./components/football/TikTokVideoViewer').then((m) => ({
+    default: m.TikTokVideoViewer,
+  }))
+);
 
 const STORAGE_KEYS = {
   watchlist: 'kinovolt.watchlist',
@@ -66,28 +110,9 @@ const STORAGE_KEYS = {
   savedNews: 'kinovolt.football.saved',
   likedVideos: 'kinovolt.football.likedVideos',
   myClub: 'kinovolt.football.club',
-};
+} as const;
 
-function readStoredList(key: string, fallback: string[]): string[] {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function readStoredTheme(): ThemeMode {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.theme);
-    if (raw === 'forest' || raw === 'voltage' || raw === 'obsidian') return raw;
-  } catch {
-    // ignore storage errors
-  }
-  return 'forest';
-}
+const ALLOWED_THEMES: readonly ThemeMode[] = ['forest', 'voltage', 'obsidian'];
 
 const MOVIE_FILTERS: Array<{ id: NetworkId | 'all'; label: string }> = [
   { id: 'all', label: 'All' },
@@ -154,107 +179,72 @@ export default function App() {
   }, []);
 
   const [watchlist, setWatchlist] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.watchlist, INITIAL_WATCHLIST_IDS)
+    safeReadStringList(STORAGE_KEYS.watchlist, INITIAL_WATCHLIST_IDS)
   );
   const [downloads, setDownloads] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.downloads, INITIAL_DOWNLOAD_IDS)
+    safeReadStringList(STORAGE_KEYS.downloads, INITIAL_DOWNLOAD_IDS)
   );
   const [history, setHistory] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.history, INITIAL_HISTORY_IDS)
+    safeReadStringList(STORAGE_KEYS.history, INITIAL_HISTORY_IDS, 40)
   );
   const [followedMatches, setFollowedMatches] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.followedMatches, [])
+    safeReadStringList(STORAGE_KEYS.followedMatches, [])
   );
   const [likedNews, setLikedNews] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.likedNews, [])
+    safeReadStringList(STORAGE_KEYS.likedNews, [])
   );
   const [savedNews, setSavedNews] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.savedNews, [])
+    safeReadStringList(STORAGE_KEYS.savedNews, [])
   );
   const [likedVideos, setLikedVideos] = useState<string[]>(() =>
-    readStoredList(STORAGE_KEYS.likedVideos, [])
+    safeReadStringList(STORAGE_KEYS.likedVideos, [])
   );
-  const [myClubId, setMyClubId] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem(STORAGE_KEYS.myClub) || 'newcastle';
-    } catch {
-      return 'newcastle';
-    }
-  });
-  const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
+  const [myClubId, setMyClubId] = useState<string>(() =>
+    safeReadString(STORAGE_KEYS.myClub, 'newcastle')
+  );
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    safeReadString(STORAGE_KEYS.theme, 'forest', ALLOWED_THEMES)
+  );
 
   // Sync theme attribute to <html>
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.theme, theme);
-    } catch {
-      // ignore storage errors
-    }
+    safeWriteStorage(STORAGE_KEYS.theme, theme);
   }, [theme]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.watchlist, JSON.stringify(watchlist));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.watchlist, JSON.stringify(watchlist));
   }, [watchlist]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.downloads, JSON.stringify(downloads));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.downloads, JSON.stringify(downloads));
   }, [downloads]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.history, JSON.stringify(history));
   }, [history]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.followedMatches, JSON.stringify(followedMatches));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(
+      STORAGE_KEYS.followedMatches,
+      JSON.stringify(followedMatches)
+    );
   }, [followedMatches]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.likedNews, JSON.stringify(likedNews));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.likedNews, JSON.stringify(likedNews));
   }, [likedNews]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.savedNews, JSON.stringify(savedNews));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.savedNews, JSON.stringify(savedNews));
   }, [savedNews]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.likedVideos, JSON.stringify(likedVideos));
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.likedVideos, JSON.stringify(likedVideos));
   }, [likedVideos]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.myClub, myClubId);
-    } catch {
-      // ignore
-    }
+    safeWriteStorage(STORAGE_KEYS.myClub, myClubId);
   }, [myClubId]);
 
   useEffect(() => {
@@ -422,39 +412,45 @@ export default function App() {
     ).slice(0, 4);
   }, [selectedTitle]);
 
-  const handleOpenDetail = (item: TitleItem) => {
+  const handleOpenDetail = useCallback((item: TitleItem) => {
     setUtilityPanel(null);
     setSelectedTitle(item);
     setHistory((prev) => pushHistoryId(prev, item.id));
-  };
+  }, []);
 
-  const handlePlay = (item: TitleItem) => {
+  const handlePlay = useCallback((item: TitleItem) => {
     setSelectedTitle(null);
     setUtilityPanel(null);
     setPlayingTitle(item);
     setHistory((prev) => pushHistoryId(prev, item.id));
-  };
+  }, []);
 
-  const handleTabChange = (tab: NavTab) => {
-    if (tab !== activeTab || appMode !== 'movies') {
-      triggerSkeletonTransition(tab === 'home' ? 'movies-home' : 'poster-grid');
-    }
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  const handleTabChange = useCallback(
+    (tab: NavTab) => {
+      if (tab !== activeTab || appMode !== 'movies') {
+        triggerSkeletonTransition(tab === 'home' ? 'movies-home' : 'poster-grid');
+      }
+      setActiveTab(tab);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [activeTab, appMode, triggerSkeletonTransition]
+  );
 
-  const handleFeedModeChange = (mode: FeedMode) => {
+  const handleFeedModeChange = useCallback((mode: FeedMode) => {
     setFeedMode(mode);
     setHeroIndex(0);
-  };
+  }, []);
 
-  const handleJumpToNetwork = (network: NetworkId) => {
-    setMovieNetwork(network);
-    setMovieLimit(9);
-    handleTabChange('movies');
-  };
+  const handleJumpToNetwork = useCallback(
+    (network: NetworkId) => {
+      setMovieNetwork(network);
+      setMovieLimit(9);
+      handleTabChange('movies');
+    },
+    [handleTabChange]
+  );
 
-  const handleSelectMoviesIcon = () => {
+  const handleSelectMoviesIcon = useCallback(() => {
     setAppMode('movies');
     if (dockMode === 'movies') {
       if (activeTab !== 'movies') triggerSkeletonTransition('poster-grid');
@@ -465,9 +461,9 @@ export default function App() {
       setActiveTab('home');
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  }, [dockMode, activeTab, triggerSkeletonTransition]);
 
-  const handleSelectFootballIcon = () => {
+  const handleSelectFootballIcon = useCallback(() => {
     if (appMode !== 'football' || footballTab !== 'home') {
       triggerSkeletonTransition('football-home');
     }
@@ -475,9 +471,9 @@ export default function App() {
     setAppMode('football');
     setFootballTab('home');
     window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  }, [appMode, footballTab, triggerSkeletonTransition]);
 
-  const handleSelectHomeIcon = () => {
+  const handleSelectHomeIcon = useCallback(() => {
     // Clicking Home collapses the expanded dock back to the 3-icon hub (Movies · Home · Football)
     // and lands on the current section's Home screen.
     if (dockMode === 'football') {
@@ -495,23 +491,126 @@ export default function App() {
     setDockHidden(false);
     dockHiddenRef.current = false;
     window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  }, [dockMode, footballTab, activeTab, appMode, triggerSkeletonTransition]);
 
-  const handleFootballTabChange = (tab: FootballTab) => {
-    if (appMode !== 'football' || footballTab !== tab) {
-      triggerSkeletonTransition(
-        tab === 'tv'
-          ? 'football-tv'
-          : tab === 'matches'
-          ? 'football-matches'
-          : 'football-home'
-      );
-    }
-    setDockMode('football');
-    setAppMode('football');
-    setFootballTab(tab);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  const handleFootballTabChange = useCallback(
+    (tab: FootballTab) => {
+      if (appMode !== 'football' || footballTab !== tab) {
+        triggerSkeletonTransition(
+          tab === 'tv'
+            ? 'football-tv'
+            : tab === 'matches'
+            ? 'football-matches'
+            : 'football-home'
+        );
+      }
+      setDockMode('football');
+      setAppMode('football');
+      setFootballTab(tab);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [appMode, footballTab, triggerSkeletonTransition]
+  );
+
+  const handleDesktopSwitchMode = useCallback(
+    (mode: AppMode) => {
+      if (mode === appMode) return;
+      if (mode === 'football') {
+        triggerSkeletonTransition(
+          footballTab === 'tv'
+            ? 'football-tv'
+            : footballTab === 'matches'
+            ? 'football-matches'
+            : 'football-home'
+        );
+        setAppMode('football');
+        setDockMode('football');
+      } else {
+        triggerSkeletonTransition(
+          activeTab === 'home' ? 'movies-home' : 'poster-grid'
+        );
+        setAppMode('movies');
+        setDockMode('movies');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [appMode, footballTab, activeTab, triggerSkeletonTransition]
+  );
+
+  const handleDesktopTabChange = useCallback(
+    (tab: NavTab) => {
+      setAppMode('movies');
+      setDockMode('movies');
+      handleTabChange(tab);
+    },
+    [handleTabChange]
+  );
+
+  const handleRollSuggestion = useCallback(() => {
+    setSuggestedMovie((prev) => pickNextSuggestion(CATALOG, prev?.id));
+  }, []);
+
+  const handleGoMoviesTab = useCallback(() => {
+    handleTabChange('movies');
+  }, [handleTabChange]);
+
+  const handleGoAllMoviesTab = useCallback(() => {
+    setMovieNetwork('all');
+    handleTabChange('movies');
+  }, [handleTabChange]);
+
+  const handleGoSeriesTab = useCallback(() => {
+    handleTabChange('series');
+  }, [handleTabChange]);
+
+  const handleJumpToPrime = useCallback(() => {
+    handleJumpToNetwork('prime-studio');
+  }, [handleJumpToNetwork]);
+
+  const handleJumpToVolt = useCallback(() => {
+    handleJumpToNetwork('volt-plus');
+  }, [handleJumpToNetwork]);
+
+  const handleToggleWatchlist = useCallback((id: string) => {
+    setWatchlist((prev) => toggleIdInList(prev, id));
+  }, []);
+
+  const handleToggleDownload = useCallback((id: string) => {
+    setDownloads((prev) => toggleIdInList(prev, id));
+  }, []);
+
+  const handleToggleLikeNews = useCallback((id: string) => {
+    setLikedNews((prev) => toggleIdInList(prev, id));
+  }, []);
+
+  const handleToggleSaveNews = useCallback((id: string) => {
+    setSavedNews((prev) => toggleIdInList(prev, id));
+  }, []);
+
+  const handleToggleFollowMatch = useCallback((id: string) => {
+    setFollowedMatches((prev) => toggleIdInList(prev, id));
+  }, []);
+
+  const handleToggleLikeVideo = useCallback((id: string) => {
+    setLikedVideos((prev) => toggleIdInList(prev, id));
+  }, []);
+
+  const handleLogoClick = useCallback(() => {
+    if (appMode === 'football') handleFootballTabChange('home');
+    else handleTabChange('home');
+  }, [appMode, handleFootballTabChange, handleTabChange]);
+
+  const handleInboxClick = useCallback(() => {
+    setHintMessage('No new matchday alerts');
+  }, []);
+
+  const handleOpenVideo = useCallback(
+    (video: FootballVideo, list: FootballVideo[]) => {
+      setVideoFeedList(list);
+      setActiveVideoId(video.id);
+    },
+    []
+  );
 
   const activeHero = heroItems[heroIndex % heroItems.length];
   const liveTodayCount = useMemo(
@@ -524,6 +623,13 @@ export default function App() {
       data-fast-scroll={isFastScrolling ? 'true' : 'false'}
       className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-[#fd3e00] focus:px-4 focus:py-2 focus:text-[13px] focus:font-bold focus:text-[#041404]"
+      >
+        Skip to content
+      </a>
+
       {/* Ultra-light GPU-safe static micro-grain layer */}
       <div className="film-grain-layer" aria-hidden="true" />
 
@@ -533,34 +639,42 @@ export default function App() {
         feedMode={feedMode}
         myClubId={myClubId}
         onFeedModeChange={handleFeedModeChange}
-        onLogoClick={() =>
-          appMode === 'football'
-            ? handleFootballTabChange('home')
-            : handleTabChange('home')
-        }
+        onLogoClick={handleLogoClick}
         onOpenPanel={setUtilityPanel}
-        onInboxClick={() => setHintMessage('No new matchday alerts')}
+        onInboxClick={handleInboxClick}
         downloadCount={downloads.length}
       />
 
-      <main className="pb-28 sm:pb-32">
+      <main id="main-content" className="pb-28 sm:pb-32 lg:pb-12 lg:pl-[92px]">
         {transitionSkeleton ? (
           <ScrollSkeletonView variant={transitionSkeleton} />
         ) : (
         <>
         {/* FOOTBALL MODE */}
         {appMode === 'football' && (
-          <>
+          <Suspense
+            fallback={
+              <ScrollSkeletonView
+                variant={
+                  footballTab === 'tv'
+                    ? 'football-tv'
+                    : footballTab === 'matches'
+                    ? 'football-matches'
+                    : 'football-home'
+                }
+              />
+            }
+          >
             {footballTab === 'home' && (
               <FootballHome
                 activeTab={footballNewsTab}
                 onTabChange={setFootballNewsTab}
                 likedNewsIds={likedNews}
-                onToggleLike={(id) => setLikedNews((prev) => toggleIdInList(prev, id))}
+                onToggleLike={handleToggleLikeNews}
                 savedNewsIds={savedNews}
-                onToggleSave={(id) => setSavedNews((prev) => toggleIdInList(prev, id))}
+                onToggleSave={handleToggleSaveNews}
                 onJumpToMatches={() => handleFootballTabChange('matches')}
-                onFrozenHint={(msg) => setHintMessage(msg)}
+                onFrozenHint={setHintMessage}
               />
             )}
 
@@ -569,10 +683,8 @@ export default function App() {
                 activeDay={footballDay}
                 onDayChange={setFootballDay}
                 followedMatchIds={followedMatches}
-                onToggleFollowMatch={(id) =>
-                  setFollowedMatches((prev) => toggleIdInList(prev, id))
-                }
-                onFrozenHint={(msg) => setHintMessage(msg)}
+                onToggleFollowMatch={handleToggleFollowMatch}
+                onFrozenHint={setHintMessage}
               />
             )}
 
@@ -585,17 +697,14 @@ export default function App() {
                   setActiveBroadcast({ kind: 'channel', channel })
                 }
                 onOpenAllChannels={() => setAllChannelsOpen(true)}
-                onOpenVideo={(video, list) => {
-                  setVideoFeedList(list);
-                  setActiveVideoId(video.id);
-                }}
-                onFrozenHint={(msg) => setHintMessage(msg)}
+                onOpenVideo={handleOpenVideo}
+                onFrozenHint={setHintMessage}
                 autoSlidePaused={Boolean(
                   activeBroadcast || utilityPanel || activeVideoId || allChannelsOpen
                 )}
               />
             )}
-          </>
+          </Suspense>
         )}
 
         {/* HOME VIEW */}
@@ -612,7 +721,7 @@ export default function App() {
               onIndexChange={setHeroIndex}
               onOpenDetail={handleOpenDetail}
               onPlay={handlePlay}
-              onToggleWatchlist={(id) => setWatchlist((prev) => toggleIdInList(prev, id))}
+              onToggleWatchlist={handleToggleWatchlist}
               isSaved={activeHero ? watchlist.includes(activeHero.id) : false}
             />
 
@@ -621,7 +730,7 @@ export default function App() {
                 title="Trending"
                 items={trendingRail}
                 actionLabel="More"
-                onAction={() => handleTabChange('movies')}
+                onAction={handleGoMoviesTab}
                 onSelect={handleOpenDetail}
               />
 
@@ -630,11 +739,7 @@ export default function App() {
                 <MovieSuggestionBanner
                   movie={suggestedMovie}
                   onSelectMovie={handleOpenDetail}
-                  onRollSuggestion={() =>
-                    setSuggestedMovie((prev) =>
-                      pickNextSuggestion(CATALOG, prev?.id)
-                    )
-                  }
+                  onRollSuggestion={handleRollSuggestion}
                 />
               )}
 
@@ -642,7 +747,7 @@ export default function App() {
                 title="Prime Originals"
                 items={primeRail}
                 actionLabel="More"
-                onAction={() => handleJumpToNetwork('prime-studio')}
+                onAction={handleJumpToPrime}
                 onSelect={handleOpenDetail}
               />
 
@@ -650,7 +755,7 @@ export default function App() {
                 title="Volt+ Studio"
                 items={voltRail}
                 actionLabel="More"
-                onAction={() => handleJumpToNetwork('volt-plus')}
+                onAction={handleJumpToVolt}
                 onSelect={handleOpenDetail}
               />
 
@@ -658,10 +763,7 @@ export default function App() {
                 title="Movies"
                 items={moviesRail}
                 actionLabel="More"
-                onAction={() => {
-                  setMovieNetwork('all');
-                  handleTabChange('movies');
-                }}
+                onAction={handleGoAllMoviesTab}
                 onSelect={handleOpenDetail}
               />
 
@@ -669,10 +771,7 @@ export default function App() {
                 title="Latest Movies"
                 items={latestMoviesRail}
                 actionLabel="More"
-                onAction={() => {
-                  setMovieNetwork('all');
-                  handleTabChange('movies');
-                }}
+                onAction={handleGoAllMoviesTab}
                 onSelect={handleOpenDetail}
               />
 
@@ -680,7 +779,7 @@ export default function App() {
                 title="TV Shows"
                 items={seriesRail}
                 actionLabel="More"
-                onAction={() => handleTabChange('series')}
+                onAction={handleGoSeriesTab}
                 onSelect={handleOpenDetail}
               />
 
@@ -688,7 +787,7 @@ export default function App() {
                 title="Anime"
                 items={animeRail}
                 actionLabel="More"
-                onAction={() => handleTabChange('series')}
+                onAction={handleGoSeriesTab}
                 onSelect={handleOpenDetail}
               />
 
@@ -696,7 +795,7 @@ export default function App() {
                 title="Upcoming"
                 items={upcomingRail}
                 actionLabel="More"
-                onAction={() => handleTabChange('movies')}
+                onAction={handleGoMoviesTab}
                 onSelect={handleOpenDetail}
               />
             </div>
@@ -953,7 +1052,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="animate-fade-in pointer-events-none fixed inset-x-0 bottom-[88px] z-[60] flex justify-center px-4 sm:bottom-[96px]"
+          className="animate-fade-in pointer-events-none fixed inset-x-0 bottom-[88px] z-[60] flex justify-center px-4 sm:bottom-[96px] lg:bottom-8 lg:pl-[92px]"
         >
           <span className="glass-dock inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-medium text-[#f4f7f4]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#fd3e00]" aria-hidden="true" />
@@ -962,7 +1061,20 @@ export default function App() {
         </div>
       )}
 
-      {/* Unified sliding glassmorphism navigation dock (hides smoothly on scroll up, returns on scroll down) */}
+      {/* Desktop left glassmorphism vertical icon rail (>= 1024px) */}
+      <DesktopRail
+        appMode={appMode}
+        activeTab={activeTab}
+        footballTab={footballTab}
+        watchlistCount={watchlist.length}
+        liveMatchCount={liveTodayCount}
+        onSwitchMode={handleDesktopSwitchMode}
+        onTabChange={handleDesktopTabChange}
+        onFootballTabChange={handleFootballTabChange}
+        onBrandClick={handleSelectHomeIcon}
+      />
+
+      {/* Unified sliding glassmorphism navigation dock (mobile/tablet only; hides on scroll up, returns on scroll down) */}
       <GlassDock
         dockMode={dockMode}
         activeTab={activeTab}
@@ -980,51 +1092,73 @@ export default function App() {
         }
       />
 
-      {/* Interactive overlays */}
-      <DetailSheet
-        item={selectedTitle}
-        related={relatedItems}
-        isSaved={selectedTitle ? watchlist.includes(selectedTitle.id) : false}
-        isDownloaded={selectedTitle ? downloads.includes(selectedTitle.id) : false}
-        onClose={() => setSelectedTitle(null)}
-        onPlay={handlePlay}
-        onToggleWatchlist={(id) => setWatchlist((prev) => toggleIdInList(prev, id))}
-        onToggleDownload={(id) => setDownloads((prev) => toggleIdInList(prev, id))}
-        onSelectRelated={handleOpenDetail}
-      />
+      {/* Code-split interactive overlays — chunks load strictly on demand */}
+      <Suspense fallback={null}>
+        {selectedTitle && (
+          <DetailSheet
+            item={selectedTitle}
+            related={relatedItems}
+            isSaved={watchlist.includes(selectedTitle.id)}
+            isDownloaded={downloads.includes(selectedTitle.id)}
+            onClose={() => setSelectedTitle(null)}
+            onPlay={handlePlay}
+            onToggleWatchlist={handleToggleWatchlist}
+            onToggleDownload={handleToggleDownload}
+            onSelectRelated={handleOpenDetail}
+          />
+        )}
 
-      <PlayerOverlay item={playingTitle} onClose={() => setPlayingTitle(null)} />
-      <AllChannelsSheet
-        open={allChannelsOpen}
-        onClose={() => setAllChannelsOpen(false)}
-        onWatchChannel={(channel) => setActiveBroadcast({ kind: 'channel', channel })}
-      />
-      <LiveMatchPlayer broadcast={activeBroadcast} onClose={() => setActiveBroadcast(null)} />
-      <TikTokVideoViewer
-        videos={videoFeedList}
-        initialVideoId={activeVideoId}
-        likedVideoIds={likedVideos}
-        onToggleLikeVideo={(id) => setLikedVideos((prev) => toggleIdInList(prev, id))}
-        onShareHint={setHintMessage}
-        onClose={() => setActiveVideoId(null)}
-      />
+        {playingTitle && (
+          <PlayerOverlay item={playingTitle} onClose={() => setPlayingTitle(null)} />
+        )}
 
-      <UtilityDrawer
-        panel={utilityPanel}
-        catalog={CATALOG}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        historyIds={history}
-        downloadIds={downloads}
-        onClearHistory={() => setHistory([])}
-        onRemoveDownload={(id) => setDownloads((prev) => prev.filter((d) => d !== id))}
-        onSelectTitle={handleOpenDetail}
-        onClose={() => setUtilityPanel(null)}
-        theme={theme}
-        onThemeChange={setTheme}
-        myClubId={myClubId}
-        onMyClubChange={setMyClubId}
-      />
+        {allChannelsOpen && (
+          <AllChannelsSheet
+            open={allChannelsOpen}
+            onClose={() => setAllChannelsOpen(false)}
+            onWatchChannel={(channel) => setActiveBroadcast({ kind: 'channel', channel })}
+          />
+        )}
+
+        {activeBroadcast && (
+          <LiveMatchPlayer
+            broadcast={activeBroadcast}
+            onClose={() => setActiveBroadcast(null)}
+          />
+        )}
+
+        {activeVideoId && (
+          <TikTokVideoViewer
+            videos={videoFeedList}
+            initialVideoId={activeVideoId}
+            likedVideoIds={likedVideos}
+            onToggleLikeVideo={handleToggleLikeVideo}
+            onShareHint={setHintMessage}
+            onClose={() => setActiveVideoId(null)}
+          />
+        )}
+
+        {utilityPanel && (
+          <UtilityDrawer
+            panel={utilityPanel}
+            catalog={CATALOG}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            historyIds={history}
+            downloadIds={downloads}
+            onClearHistory={() => setHistory([])}
+            onRemoveDownload={(id) =>
+              setDownloads((prev) => prev.filter((d) => d !== id))
+            }
+            onSelectTitle={handleOpenDetail}
+            onClose={() => setUtilityPanel(null)}
+            theme={theme}
+            onThemeChange={setTheme}
+            myClubId={myClubId}
+            onMyClubChange={setMyClubId}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

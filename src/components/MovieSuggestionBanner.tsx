@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Dices, Star } from 'lucide-react';
 import type { TitleItem } from '../data/catalog';
 import { HalftoneBackdrop } from './HalftoneBackdrop';
@@ -15,7 +15,7 @@ interface MovieSuggestionBannerProps {
  * Clicking the suggested movie opens its full detail sheet; clicking the dice
  * button on the right smoothly rolls a fresh movie pick from the catalog.
  */
-export function MovieSuggestionBanner({
+export const MovieSuggestionBanner = memo(function MovieSuggestionBanner({
   movie,
   onSelectMovie,
   onRollSuggestion,
@@ -105,4 +105,4 @@ export function MovieSuggestionBanner({
       </div>
     </div>
   );
-}
+});

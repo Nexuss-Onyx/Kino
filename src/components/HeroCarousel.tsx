@@ -47,6 +47,9 @@ export function HeroCarousel({
   const [dragging, setDragging] = useState(false);
   const [docHidden, setDocHidden] = useState(false);
   const dragStartX = useRef<number | null>(null);
+  const [isWideDesktop, setIsWideDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -56,6 +59,7 @@ export function HeroCarousel({
 
   useEffect(() => {
     const onResize = () => {
+      setIsWideDesktop(window.innerWidth >= 1280);
       setIsDesktop(window.innerWidth >= 1024);
       setIsTablet(window.innerWidth >= 640);
     };
@@ -119,9 +123,9 @@ export function HeroCarousel({
     }
   };
 
-  // Continuous horizontal spacing calibrated per breakpoint
-  const spacingPrimary = isDesktop ? 286 : isTablet ? 215 : 196;
-  const spacingSecondary = isDesktop ? 492 : isTablet ? 372 : 340;
+  // Continuous horizontal spacing calibrated per breakpoint (accounting for desktop left rail)
+  const spacingPrimary = isWideDesktop ? 280 : isDesktop ? 248 : isTablet ? 215 : 196;
+  const spacingSecondary = isWideDesktop ? 482 : isDesktop ? 426 : isTablet ? 372 : 340;
 
   return (
     <section

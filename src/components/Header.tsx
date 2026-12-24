@@ -43,7 +43,7 @@ export function Header({
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 h-14 md:h-16 ${
+      className={`fixed inset-x-0 top-0 z-40 h-14 md:h-16 lg:pl-[92px] ${
         scrolled ? 'glass-bar-scrolled' : 'glass-bar-top'
       }`}
     >

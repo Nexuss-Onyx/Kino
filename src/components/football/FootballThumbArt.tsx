@@ -1,3 +1,4 @@
+import { memo, useId } from 'react';
 import type { FootballNewsItem } from '../../data/football';
 import { ClubCrest } from './ClubCrest';
 
@@ -85,7 +86,7 @@ const THEME_PALETTES: Record<
   },
 };
 
-export function FootballThumbArt({
+export const FootballThumbArt = memo(function FootballThumbArt({
   theme,
   homeClubId,
   awayClubId,
@@ -93,6 +94,7 @@ export function FootballThumbArt({
   className = '',
 }: FootballThumbArtProps) {
   const palette = THEME_PALETTES[theme];
+  const beamId = `beam-${useId().replace(/:/g, '')}`;
 
   return (
     <div
@@ -155,12 +157,12 @@ export function FootballThumbArt({
         {/* Floodlight arcs for night / derby / flare */}
         {(theme === 'derby-flare' || theme === 'stadium-night' || theme === 'christmas-fixtures') && (
           <g>
-            <polygon points="120,0 18,160 76,160" fill="url(#beam)" opacity="0.24" />
-            <polygon points="120,0 164,160 222,160" fill="url(#beam)" opacity="0.18" />
+            <polygon points="120,0 18,160 76,160" fill={`url(#${beamId})`} opacity="0.24" />
+            <polygon points="120,0 164,160 222,160" fill={`url(#${beamId})`} opacity="0.18" />
             <path d="M24 132 Q120 74 216 132" stroke={palette.line} strokeWidth="1.6" fill="none" />
             <circle cx="62" cy="108" r="18" fill={palette.accent} fillOpacity="0.28" />
             <defs>
-              <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={beamId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
                 <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
               </linearGradient>
@@ -219,4 +221,4 @@ export function FootballThumbArt({
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
     </div>
   );
-}
+});

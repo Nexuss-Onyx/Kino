@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Bookmark,
   Clapperboard,
@@ -111,7 +112,7 @@ function DualSlidingSlot({
   );
 }
 
-export function GlassDock({
+export const GlassDock = memo(function GlassDock({
   dockMode,
   activeTab,
   footballTab,
@@ -137,7 +138,7 @@ export function GlassDock({
     <div
       data-dock-hidden={hidden ? 'true' : 'false'}
       aria-hidden={hidden}
-      className={`pointer-events-none fixed inset-x-0 bottom-3.5 z-40 flex justify-center px-3 transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-5 sm:px-4 ${
+      className={`pointer-events-none fixed inset-x-0 bottom-3.5 z-40 flex justify-center px-3 transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-5 sm:px-4 lg:hidden ${
         hidden
           ? 'translate-y-[145%] scale-[0.94] opacity-0'
           : 'translate-y-0 scale-100 opacity-100'
@@ -257,4 +258,4 @@ export function GlassDock({
       </nav>
     </div>
   );
-}
+});

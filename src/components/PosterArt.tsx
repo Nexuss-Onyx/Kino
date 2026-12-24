@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, useId, type ReactNode } from 'react';
 import type { TitleItem } from '../data/catalog';
 
 interface PosterArtProps {
@@ -9,7 +9,7 @@ interface PosterArtProps {
   priority?: boolean;
 }
 
-function renderArtworkScene(item: TitleItem): ReactNode {
+function renderArtworkScene(item: TitleItem, uid: string): ReactNode {
   const { artwork, accentHex, bgFrom, bgTo } = item;
 
   switch (artwork) {
@@ -17,24 +17,24 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#14381c" />
               <stop offset="48%" stopColor="#09210e" />
               <stop offset="100%" stopColor="#020b03" />
             </linearGradient>
-            <radialGradient id={`glow-${item.id}`} cx="50%" cy="30%" r="52%">
+            <radialGradient id={`glow-${uid}`} cx="50%" cy="30%" r="52%">
               <stop offset="0%" stopColor={accentHex} stopOpacity="0.62" />
               <stop offset="45%" stopColor="#2da83f" stopOpacity="0.24" />
               <stop offset="100%" stopColor="#000" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id={`cloak-${item.id}`} x1="0" y1="0" x2="1" y2="0.6">
+            <linearGradient id={`cloak-${uid}`} x1="0" y1="0" x2="1" y2="0.6">
               <stop offset="0%" stopColor="#051307" />
               <stop offset="55%" stopColor="#010502" />
               <stop offset="100%" stopColor="#0c2b12" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
-          <rect width="240" height="360" fill={`url(#glow-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
+          <rect width="240" height="360" fill={`url(#glow-${uid})`} />
           {/* Architectural vertical monolith ribs */}
           {Array.from({ length: 9 }).map((_, i) => (
             <line
@@ -56,7 +56,7 @@ function renderArtworkScene(item: TitleItem): ReactNode {
           <polygon points="120,0 165,0 65,360 22,360" fill={accentHex} fillOpacity="0.06" />
           <polygon points="90,0 120,0 218,360 176,360" fill={accentHex} fillOpacity="0.05" />
           {/* Refined angular cloaked silhouette + rim highlight */}
-          <path d="M120 88L142 122L136 148L178 216L194 360H46L62 216L104 148L98 122Z" fill={`url(#cloak-${item.id})`} />
+          <path d="M120 88L142 122L136 148L178 216L194 360H46L62 216L104 148L98 122Z" fill={`url(#cloak-${uid})`} />
           <path d="M120 88L142 122L136 148L178 216" fill="none" stroke={accentHex} strokeOpacity="0.7" strokeWidth="1.4" />
           <path d="M120 88L98 122L104 148L62 216" fill="none" stroke={accentHex} strokeOpacity="0.32" strokeWidth="1" />
           {/* Subtle visor ember */}
@@ -69,20 +69,20 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#fdf6e3" />
               <stop offset="56%" stopColor="#f3d8a3" />
               <stop offset="78%" stopColor="#d18b37" />
               <stop offset="100%" stopColor="#3d1e07" />
             </linearGradient>
-            <radialGradient id={`sun-${item.id}`} cx="50%" cy="68%" r="36%">
+            <radialGradient id={`sun-${uid}`} cx="50%" cy="68%" r="36%">
               <stop offset="0%" stopColor="#fffdf4" />
               <stop offset="55%" stopColor="#ffdc88" stopOpacity="0.85" />
               <stop offset="100%" stopColor="#d18b37" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
-          <circle cx="120" cy="242" r="78" fill={`url(#sun-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
+          <circle cx="120" cy="242" r="78" fill={`url(#sun-${uid})`} />
           {/* Minimal typographic celestial arcs */}
           <g fill="none" stroke="#6b4417" strokeWidth="1.8" strokeOpacity="0.72">
             <path d="M112 46H128C134 46 134 58 128 58H112" />
@@ -107,20 +107,20 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1c0502" />
               <stop offset="48%" stopColor="#8c1c03" />
               <stop offset="72%" stopColor="#fd3e00" />
               <stop offset="100%" stopColor="#120302" />
             </linearGradient>
-            <radialGradient id={`halo-${item.id}`} cx="50%" cy="46%" r="36%">
+            <radialGradient id={`halo-${uid}`} cx="50%" cy="46%" r="36%">
               <stop offset="0%" stopColor="#ffd2a6" stopOpacity="0.9" />
               <stop offset="50%" stopColor="#fd3e00" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#1c0502" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
-          <circle cx="120" cy="166" r="96" fill={`url(#halo-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
+          <circle cx="120" cy="166" r="96" fill={`url(#halo-${uid})`} />
           {/* Precision eclipse disc */}
           <circle cx="120" cy="166" r="56" fill="#0d0302" stroke="#ffd2a6" strokeOpacity="0.65" strokeWidth="1.4" />
           <circle cx="120" cy="166" r="78" fill="none" stroke="#fff" strokeOpacity="0.14" strokeWidth="1" />
@@ -140,14 +140,14 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`wall-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`wall-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#a60f0f" />
               <stop offset="68%" stopColor="#e01e14" />
               <stop offset="100%" stopColor="#690808" />
             </linearGradient>
           </defs>
           <rect width="240" height="360" fill="#101213" />
-          <rect width="240" height="236" fill={`url(#wall-${item.id})`} />
+          <rect width="240" height="236" fill={`url(#wall-${uid})`} />
           {/* Crisp architectural doorway & shadow */}
           <rect x="78" y="38" width="84" height="198" fill="#140404" />
           <polygon points="78,236 162,236 226,360 14,360" fill="#210606" fillOpacity="0.65" />
@@ -163,13 +163,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#1b2226" />
               <stop offset="52%" stopColor="#0f1417" />
               <stop offset="100%" stopColor="#050809" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           {/* Speed lines */}
           <path d="M-20 82L152 46L164 60L-20 100Z" fill="#ffffff" fillOpacity="0.09" />
           <path d="M-20 118L192 66L200 78L-20 132Z" fill={accentHex} fillOpacity="0.85" />
@@ -187,13 +187,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1c2f47" />
               <stop offset="48%" stopColor="#352b47" />
               <stop offset="100%" stopColor="#090c14" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           <circle cx="72" cy="96" r="68" fill="#ffe1b0" fillOpacity="0.2" />
           <circle cx="72" cy="96" r="42" fill="#f5b041" fillOpacity="0.72" />
           {/* Art deco skyline */}
@@ -218,19 +218,19 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#12283a" />
               <stop offset="45%" stopColor="#3b5e73" />
               <stop offset="100%" stopColor="#050b12" />
             </linearGradient>
-            <radialGradient id={`mist-${item.id}`} cx="50%" cy="54%" r="36%">
+            <radialGradient id={`mist-${uid}`} cx="50%" cy="54%" r="36%">
               <stop offset="0%" stopColor="#d9f4ff" stopOpacity="0.88" />
               <stop offset="60%" stopColor="#63d2ff" stopOpacity="0.2" />
               <stop offset="100%" stopColor="#050b12" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
-          <rect width="240" height="360" fill={`url(#mist-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
+          <rect width="240" height="360" fill={`url(#mist-${uid})`} />
           <path d="M0 124L72 174L92 246L106 360H0Z" fill="#09141f" />
           <path d="M240 116L164 176L148 242L134 360H240Z" fill="#09141f" />
           <circle cx="72" cy="176" r="3" fill={accentHex} />
@@ -272,13 +272,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#9c6216" />
               <stop offset="52%" stopColor="#3b2304" />
               <stop offset="100%" stopColor="#120a01" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           <circle cx="120" cy="148" r="78" fill="#1f1404" stroke={accentHex} strokeWidth="2.2" />
           <circle cx="120" cy="148" r="56" fill="none" stroke={accentHex} strokeWidth="1" strokeOpacity="0.45" />
           <circle cx="120" cy="148" r="32" fill="none" stroke={accentHex} strokeWidth="1" strokeOpacity="0.35" />
@@ -291,14 +291,14 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <radialGradient id={`sun-${item.id}`} cx="50%" cy="44%" r="55%">
+            <radialGradient id={`sun-${uid}`} cx="50%" cy="44%" r="55%">
               <stop offset="0%" stopColor="#ffb35c" />
               <stop offset="38%" stopColor="#fd3e00" stopOpacity="0.82" />
               <stop offset="75%" stopColor="#261038" />
               <stop offset="100%" stopColor="#0d0614" />
             </radialGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#sun-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#sun-${uid})`} />
           {Array.from({ length: 18 }).map((_, i) => {
             const angle = (i * 20 * Math.PI) / 180;
             return (
@@ -333,13 +333,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#09131c" />
               <stop offset="56%" stopColor="#3d0b12" />
               <stop offset="100%" stopColor="#941010" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           <circle cx="176" cy="78" r="32" fill="#8bd3ff" fillOpacity="0.38" />
           <path d="M0 248L240 218V360H0Z" fill="#7d090d" />
           <path d="M88 308L116 142L144 142L152 308Z" fill="#0b0c10" />
@@ -376,13 +376,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={bgFrom} />
               <stop offset="50%" stopColor={bgTo} />
               <stop offset="100%" stopColor={bgFrom} />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           {Array.from({ length: 6 }).map((_, i) => (
             <path
               key={i}
@@ -403,13 +403,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1b2226" />
               <stop offset="65%" stopColor="#0e1214" />
               <stop offset="100%" stopColor="#050708" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           {Array.from({ length: 13 }).map((_, i) => {
             const x = 34 + i * 14;
             const spread = (i - 6) * 9;
@@ -468,13 +468,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1b82c9" />
               <stop offset="65%" stopColor="#6dc8f5" />
               <stop offset="100%" stopColor="#d9f4ff" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           <circle cx="120" cy="142" r="68" fill="#ffffff" />
           <circle cx="120" cy="142" r="54" fill="#1b82c9" fillOpacity="0.22" />
           <circle cx="120" cy="168" r="14" fill="#e63946" />
@@ -489,13 +489,13 @@ function renderArtworkScene(item: TitleItem): ReactNode {
       return (
         <svg viewBox="0 0 240 360" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id={`bg-${item.id}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1e4959" />
               <stop offset="60%" stopColor="#63a1b5" />
               <stop offset="100%" stopColor="#f5e6cf" />
             </linearGradient>
           </defs>
-          <rect width="240" height="360" fill={`url(#bg-${item.id})`} />
+          <rect width="240" height="360" fill={`url(#bg-${uid})`} />
           <circle cx="120" cy="136" r="58" fill="#ff6b4a" />
           <circle cx="120" cy="136" r="44" fill="#ff9e68" fillOpacity="0.6" />
           <path d="M0 244Q82 212 152 238T240 226V360H0Z" fill="#112b38" />
@@ -506,18 +506,19 @@ function renderArtworkScene(item: TitleItem): ReactNode {
   }
 }
 
-export function PosterArt({
+export const PosterArt = memo(function PosterArt({
   item,
   className = '',
   showTitle = true,
   showChrome = true,
   priority = false,
 }: PosterArtProps) {
+  const uid = useId().replace(/:/g, '');
   return (
     <div
       className={`poster-sheen gpu-card relative overflow-hidden rounded-[12px] bg-[#0b1c0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ring-1 ring-white/10 ${className}`}
     >
-      <div className="h-full w-full">{renderArtworkScene(item)}</div>
+      <div className="h-full w-full">{renderArtworkScene(item, uid)}</div>
 
       {/* Subtle cinema dot grain without mix-blend-mode GPU stalls */}
       <div
@@ -581,4 +582,4 @@ export function PosterArt({
       )}
     </div>
   );
-}
+});

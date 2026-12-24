@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { TitleItem } from '../data/catalog';
 import { PosterArt } from './PosterArt';
@@ -13,7 +13,7 @@ interface ContentRailProps {
   size?: 'standard' | 'compact';
 }
 
-export function ContentRail({
+export const ContentRail = memo(function ContentRail({
   title,
   subtitle,
   items,
@@ -120,4 +120,4 @@ export function ContentRail({
       </div>
     </section>
   );
-}
+});
