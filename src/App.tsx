@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Bookmark } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import {
   CATALOG,
   INITIAL_DOWNLOAD_IDS,
@@ -12,6 +12,7 @@ import {
   filterCatalog,
   getHeroItems,
   getVisibleSlice,
+  pickNextSuggestion,
   pushHistoryId,
   toggleIdInList,
   type FeedMode,
@@ -41,6 +42,7 @@ import {
 import { HalftoneBackdrop } from './components/HalftoneBackdrop';
 import { Header, type UtilityPanel } from './components/Header';
 import { HeroCarousel } from './components/HeroCarousel';
+import { MovieSuggestionBanner } from './components/MovieSuggestionBanner';
 import { PlayerOverlay } from './components/PlayerOverlay';
 import { PosterArt } from './components/PosterArt';
 import { UtilityDrawer, type ThemeMode } from './components/UtilityDrawer';
@@ -112,6 +114,9 @@ export default function App() {
 
   const [seriesGenre, setSeriesGenre] = useState('All');
   const [seriesLimit, setSeriesLimit] = useState(6);
+  const [suggestedMovie, setSuggestedMovie] = useState<TitleItem | undefined>(() =>
+    pickNextSuggestion(CATALOG, undefined, () => 0.25)
+  );
 
   const [selectedTitle, setSelectedTitle] = useState<TitleItem | null>(null);
   const [playingTitle, setPlayingTitle] = useState<TitleItem | null>(null);
@@ -620,29 +625,18 @@ export default function App() {
                 onSelect={handleOpenDetail}
               />
 
-              {/* Streaming on OTT minimal visual band */}
-              <div className="relative my-3 overflow-hidden border-y border-white/[0.06] bg-[#061307]/60 py-4 sm:my-5 sm:py-5">
-                <HalftoneBackdrop variant="band" accentHex="#fd3e00" />
-                <div className="relative mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-[6px] w-[6px] shrink-0 bg-[#fd3e00]" aria-hidden="true" />
-                    <h2 className="font-display text-[19px] font-bold tracking-[-0.02em] text-[#f4f7f4] sm:text-[22px]">
-                      Networks
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMovieNetwork('all');
-                      handleTabChange('movies');
-                    }}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/[0.07] px-3.5 py-2 text-[12.5px] font-semibold text-[#fd3e00] ring-1 ring-white/12 backdrop-blur-md transition-all hover:bg-[#fd3e00] hover:text-[#041404] hover:ring-[#fd3e00]"
-                  >
-                    All OTT
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.4} />
-                  </button>
-                </div>
-              </div>
+              {/* Interactive Movie Suggestion banner with dice roll */}
+              {suggestedMovie && (
+                <MovieSuggestionBanner
+                  movie={suggestedMovie}
+                  onSelectMovie={handleOpenDetail}
+                  onRollSuggestion={() =>
+                    setSuggestedMovie((prev) =>
+                      pickNextSuggestion(CATALOG, prev?.id)
+                    )
+                  }
+                />
+              )}
 
               <ContentRail
                 title="Prime Originals"

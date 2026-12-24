@@ -7,6 +7,7 @@ import {
   formatPlaybackTime,
   getHeroItems,
   getVisibleSlice,
+  pickNextSuggestion,
   pushHistoryId,
   toggleIdInList,
 } from './catalog';
@@ -79,3 +80,20 @@ test('formatPlaybackTime renders zero-padded mm:ss timestamps', () => {
   assert.equal(formatPlaybackTime(65), '01:05');
   assert.equal(formatPlaybackTime(-5), '00:00');
 });
+
+test('pickNextSuggestion returns a movie distinct from currentId when possible', () => {
+  const first = pickNextSuggestion(CATALOG, undefined, () => 0);
+  assert.ok(first);
+  assert.equal(first.kind, 'movie');
+
+  const next = pickNextSuggestion(CATALOG, first.id, () => 0);
+  assert.ok(next);
+  assert.equal(next.kind, 'movie');
+  assert.notEqual(next.id, first.id);
+
+  assert.equal(pickNextSuggestion([], undefined, () => 0.5), undefined);
+
+  const single = [CATALOG[0]];
+  assert.equal(pickNextSuggestion(single, CATALOG[0].id, () => 0.5)?.id, CATALOG[0].id);
+});
+

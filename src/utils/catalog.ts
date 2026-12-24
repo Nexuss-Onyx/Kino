@@ -96,3 +96,23 @@ export function formatPlaybackTime(seconds: number): string {
   const secs = clamped % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
+
+export function pickNextSuggestion(
+  catalog: TitleItem[],
+  currentId?: string,
+  rng: () => number = Math.random
+): TitleItem | undefined {
+  const movies = catalog.filter((item) => item.kind === 'movie');
+  const pool = movies.length > 0 ? movies : catalog;
+  if (pool.length === 0) return undefined;
+  if (pool.length === 1) return pool[0];
+
+  const candidates = currentId
+    ? pool.filter((item) => item.id !== currentId)
+    : pool;
+  const pickFrom = candidates.length > 0 ? candidates : pool;
+  const safeRng = Math.min(0.999999, Math.max(0, rng()));
+  const index = Math.floor(safeRng * pickFrom.length);
+  return pickFrom[index];
+}
+
