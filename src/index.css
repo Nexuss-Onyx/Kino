@@ -59,6 +59,7 @@
     color: var(--ink-primary);
     font-family: var(--font-body);
     overflow-x: hidden;
+    overscroll-behavior-y: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -72,16 +73,20 @@
   }
 }
 
-/* Subtle global analog 35mm film grain — grounds dark obsidian surfaces physically */
+/* Ultra-light static micro-grain overlay — zero SVG feTurbulence / zero blend stalls */
 .film-grain-layer {
   position: fixed;
   inset: 0;
   z-index: 70;
   pointer-events: none;
-  opacity: 0.042;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-  mix-blend-mode: overlay;
+  opacity: 0.032;
+  background-image:
+    radial-gradient(rgba(235, 248, 236, 0.72) 0.55px, transparent 0.55px),
+    radial-gradient(rgba(253, 62, 0, 0.35) 0.55px, transparent 0.55px);
+  background-size: 6px 6px, 9px 9px;
+  background-position: 0 0, 3px 4px;
+  transform: translate3d(0, 0, 0);
+  contain: strict;
 }
 
 /* Crisp pixel-dither grid band (subtle 2px/6px precision stepping) */
@@ -103,19 +108,93 @@
   background-position: 0 0, 0 4px, 4px -4px, -4px 0;
 }
 
-/* Halftone image tinted seamlessly via invert + screen + multiply blend */
-.halftone-art-layer {
-  isolation: isolate;
-  mix-blend-mode: screen;
+/* Zero-stall GPU-native CSS halftone dot matrix (replaces heavy filter:invert + mix-blend-mode images) */
+.halftone-dots-surface {
+  background-image:
+    radial-gradient(rgba(235, 248, 236, 0.16) 1.05px, transparent 1.15px),
+    radial-gradient(rgba(253, 62, 0, 0.12) 0.85px, transparent 1px);
+  background-size: 10px 10px, 14px 14px;
+  background-position: 0 0, 5px 5px;
+  pointer-events: none;
 }
 
-.halftone-art-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: invert(1) contrast(1.45) brightness(0.95);
-  user-select: none;
+.halftone-dots-dense {
+  background-image: radial-gradient(rgba(235, 248, 236, 0.14) 1px, transparent 1.1px);
+  background-size: 7px 7px;
   pointer-events: none;
+}
+
+/* Smooth GPU-composited shimmer skeleton surface (no opacity-to-black fades) */
+@keyframes skeletonSweep {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.skeleton-card-base {
+  position: relative;
+  overflow: hidden;
+  background-color: #0b1c0c;
+  contain: layout paint;
+  transform: translate3d(0, 0, 0);
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #0e2210;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 18%,
+    rgba(61, 168, 70, 0.12) 44%,
+    rgba(253, 62, 0, 0.08) 54%,
+    rgba(235, 248, 236, 0.1) 62%,
+    transparent 82%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: skeletonSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* During ultra-fast scroll flings, surface a sleek shimmer veil over cards instead of blank/scratched frames */
+.fast-scroll-veil {
+  opacity: 0;
+  pointer-events: none;
+  background-color: rgba(11, 28, 12, 0.88);
+  transition: opacity 120ms ease-out;
+}
+
+[data-fast-scroll="true"] .fast-scroll-veil {
+  opacity: 1;
+}
+
+[data-fast-scroll="true"] .fast-scroll-veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(61, 168, 70, 0.14) 46%,
+    rgba(253, 62, 0, 0.1) 56%,
+    transparent 80%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: skeletonSweep 0.9s linear infinite;
+}
+
+/* GPU-safe card wrapper — prevents paint tearing without hiding offscreen content */
+.gpu-card {
+  contain: layout paint;
+  transform: translate3d(0, 0, 0);
 }
 
 /* Machined smoked-glass floating dock */

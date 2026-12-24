@@ -160,11 +160,13 @@ export function AllChannelsSheet({
                   onClick={() => {
                     onWatchChannel(ch);
                   }}
-                  className="group relative flex min-h-[126px] flex-col justify-between overflow-hidden rounded-2xl bg-[var(--bg-card)] p-3.5 text-left ring-1 ring-white/[0.08] transition-all duration-150 hover:-translate-y-0.5 hover:ring-[#fd3e00]/55 sm:p-4"
+                  className="gpu-card group relative flex min-h-[126px] flex-col justify-between overflow-hidden rounded-2xl bg-[var(--bg-card)] p-3.5 text-left ring-1 ring-white/[0.08] transition-all duration-150 hover:-translate-y-0.5 hover:ring-[#fd3e00]/55 sm:p-4"
                 >
                   <div
-                    className="pointer-events-none absolute -right-7 -top-7 h-20 w-20 rounded-full opacity-18 blur-2xl transition-opacity group-hover:opacity-38"
-                    style={{ backgroundColor: ch.accent }}
+                    className="pointer-events-none absolute inset-0 opacity-24 transition-opacity group-hover:opacity-40"
+                    style={{
+                      background: `radial-gradient(circle at 92% 10%, ${ch.accent} 0%, transparent 58%)`,
+                    }}
                     aria-hidden="true"
                   />
 

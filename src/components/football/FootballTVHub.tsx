@@ -260,13 +260,10 @@ export function FootballTVHub({
             className="relative flex flex-col items-center justify-center p-4"
             style={{ backgroundColor: currentEvent.leftTint }}
           >
-            <div className="halftone-art-layer pointer-events-none absolute inset-0 opacity-24">
-              <img
-                src="/assets/aistudio/0733355ca97b5e38f3263fe87bd76395_bf5af796.jpg"
-                alt=""
-                className="halftone-art-img"
-              />
-            </div>
+            <div
+              aria-hidden="true"
+              className="halftone-dots-surface pointer-events-none absolute inset-0 opacity-65"
+            />
             <ClubCrest
               clubId={currentEvent.homeClubId}
               size={74}
@@ -284,13 +281,10 @@ export function FootballTVHub({
             className="relative flex flex-col items-center justify-center p-4"
             style={{ backgroundColor: currentEvent.rightTint }}
           >
-            <div className="halftone-art-layer pointer-events-none absolute inset-0 opacity-24">
-              <img
-                src="/assets/aistudio/0733355ca97b5e38f3263fe87bd76395_bf5af796.jpg"
-                alt=""
-                className="halftone-art-img"
-              />
-            </div>
+            <div
+              aria-hidden="true"
+              className="halftone-dots-surface pointer-events-none absolute inset-0 opacity-65"
+            />
             <ClubCrest
               clubId={currentEvent.awayClubId}
               size={74}
@@ -412,8 +406,10 @@ export function FootballTVHub({
               className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[var(--bg-card)] px-3.5 py-3 text-left ring-1 ring-white/[0.09] transition-all duration-200 hover:-translate-y-0.5 hover:ring-[#fd3e00]/45"
             >
               <div
-                className="pointer-events-none absolute -right-5 -top-5 h-16 w-16 rounded-full opacity-22 blur-xl"
-                style={{ backgroundColor: card.accent }}
+                className="pointer-events-none absolute inset-0 opacity-25"
+                style={{
+                  background: `radial-gradient(circle at 92% 8%, ${card.accent} 0%, transparent 58%)`,
+                }}
                 aria-hidden="true"
               />
               {isLive && (
@@ -482,18 +478,20 @@ export function FootballTVHub({
               className="group relative flex min-h-[138px] flex-col justify-between overflow-hidden rounded-2xl bg-[var(--bg-card)] p-4 text-left ring-1 ring-white/[0.09] transition-all duration-200 hover:-translate-y-0.5 hover:ring-[#fd3e00]/55 sm:min-h-[150px] sm:p-5"
             >
               <div
-                className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-40"
-                style={{ backgroundColor: ch.accent }}
+                className="pointer-events-none absolute inset-0 opacity-24 transition-opacity group-hover:opacity-40"
+                style={{
+                  background: `radial-gradient(circle at 92% 10%, ${ch.accent} 0%, transparent 56%)`,
+                }}
                 aria-hidden="true"
               />
-              <div className="halftone-art-layer pointer-events-none absolute inset-0 opacity-[0.13]">
-                <img
-                  src="/assets/aistudio/0733355ca97b5e38f3263fe87bd76395_bf5af796.jpg"
-                  alt=""
-                  className="halftone-art-img"
-                  loading="lazy"
-                />
-              </div>
+              <div
+                aria-hidden="true"
+                className="halftone-dots-dense pointer-events-none absolute inset-0 opacity-45"
+              />
+              <div
+                aria-hidden="true"
+                className="fast-scroll-veil absolute inset-0 z-10 overflow-hidden rounded-[inherit]"
+              />
 
               <div className="relative flex items-center justify-between gap-2">
                 <span className="font-display text-[11px] font-bold tracking-[0.12em] text-[#9eb19f] tabular-nums">

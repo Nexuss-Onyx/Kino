@@ -99,8 +99,10 @@ export function FootballHome({
               className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[var(--bg-card)] px-3.5 py-3 text-left ring-1 ring-white/[0.09] transition-all duration-200 hover:-translate-y-0.5 hover:ring-[#fd3e00]/45"
             >
               <div
-                className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full opacity-22 blur-xl transition-opacity group-hover:opacity-40"
-                style={{ backgroundColor: card.accent }}
+                className="pointer-events-none absolute inset-0 opacity-28 transition-opacity group-hover:opacity-45"
+                style={{
+                  background: `radial-gradient(circle at 92% 8%, ${card.accent} 0%, transparent 58%)`,
+                }}
                 aria-hidden="true"
               />
               {isLive && (

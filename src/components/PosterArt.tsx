@@ -515,21 +515,28 @@ export function PosterArt({
 }: PosterArtProps) {
   return (
     <div
-      className={`poster-sheen relative overflow-hidden rounded-[12px] bg-[#09180a] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ring-1 ring-white/10 ${className}`}
+      className={`poster-sheen gpu-card relative overflow-hidden rounded-[12px] bg-[#0b1c0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ring-1 ring-white/10 ${className}`}
     >
       <div className="h-full w-full">{renderArtworkScene(item)}</div>
 
-      {/* Subtle cinema film grain & measured bottom scrim */}
+      {/* Subtle cinema dot grain without mix-blend-mode GPU stalls */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 opacity-[0.045]"
         style={{
           backgroundImage:
-            'radial-gradient(rgba(255,255,255,0.6) 0.5px, transparent 0.5px)',
+            'radial-gradient(rgba(255,255,255,0.7) 0.5px, transparent 0.5px)',
           backgroundSize: '4px 4px',
         }}
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/82 via-black/32 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-gradient-to-b from-black/45 to-transparent" />
+      {/* Shimmer skeleton veil shown cleanly only during ultra-fast scroll flings */}
+      {!priority && (
+        <div
+          aria-hidden="true"
+          className="fast-scroll-veil absolute inset-0 z-10 overflow-hidden rounded-[inherit]"
+        />
+      )}
 
       {/* Top quiet studio mark */}
       {showChrome && (

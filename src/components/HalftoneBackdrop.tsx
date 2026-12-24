@@ -1,5 +1,3 @@
-const HALFTONE_TEXTURE_URL = '/assets/aistudio/0733355ca97b5e38f3263fe87bd76395_bf5af796.jpg';
-
 interface HalftoneBackdropProps {
   variant?: 'hero' | 'band' | 'corner' | 'card' | 'player';
   accentHex?: string;
@@ -7,9 +5,9 @@ interface HalftoneBackdropProps {
 }
 
 /**
- * Palette-themed halftone dot-matrix + subtle pixel-step texture built directly
- * from the attached organic halftone pattern. Masked smoothly so the background
- * adds tactile depth and crisp visual separation without ever competing with posters.
+ * Pure CSS GPU-native halftone dot-matrix + subtle pixel-step texture.
+ * Replaces heavy runtime image invert filters and mix-blend-mode compositing
+ * so fast scrolling stays completely tear-free and never flashes black.
  */
 export function HalftoneBackdrop({
   variant = 'hero',
@@ -21,64 +19,39 @@ export function HalftoneBackdrop({
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+        style={{ transform: 'translate3d(0, 0, 0)' }}
       >
-        {/* Layer 1: Primary halftone wave field tinted in Forest Voltage emerald + Blaze Punch crest */}
+        {/* Emerald + Blaze Punch radial halftone field */}
         <div
-          className="halftone-art-layer absolute -inset-x-[8%] -top-[6%] bottom-0"
+          className="absolute inset-0 opacity-75"
           style={{
-            opacity: 0.34,
+            backgroundImage: `radial-gradient(${accentHex}55 1.35px, transparent 1.45px), radial-gradient(rgba(45, 158, 56, 0.42) 1.1px, transparent 1.25px)`,
+            backgroundSize: '18px 18px, 12px 12px',
+            backgroundPosition: '0 0, 6px 6px',
             WebkitMaskImage:
-              'radial-gradient(ellipse 84% 78% at 50% 42%, transparent 20%, rgba(0,0,0,0.62) 52%, rgba(0,0,0,0.95) 78%, transparent 98%)',
+              'radial-gradient(ellipse 84% 76% at 50% 42%, transparent 20%, rgba(0,0,0,0.68) 56%, rgba(0,0,0,0.96) 80%, transparent 100%)',
             maskImage:
-              'radial-gradient(ellipse 84% 78% at 50% 42%, transparent 20%, rgba(0,0,0,0.62) 52%, rgba(0,0,0,0.95) 78%, transparent 98%)',
+              'radial-gradient(ellipse 84% 76% at 50% 42%, transparent 20%, rgba(0,0,0,0.68) 56%, rgba(0,0,0,0.96) 80%, transparent 100%)',
           }}
-        >
-          <img
-            src={HALFTONE_TEXTURE_URL}
-            alt=""
-            className="halftone-art-img"
-            style={{ transform: 'rotate(-6deg) scale(1.12)' }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(128deg, #1b6923 0%, #2d9e38 38%, ${accentHex} 78%, #ff7a33 100%)`,
-              mixBlendMode: 'multiply',
-            }}
-          />
-        </div>
+        />
 
-        {/* Layer 2: Soft lower Blaze Punch + Forest Voltage horizon rim directly separating hero from rails */}
+        {/* Lower horizon halftone accent separating hero stage from rails */}
         <div
-          className="halftone-art-layer absolute inset-x-0 bottom-0 h-[44%]"
+          className="absolute inset-x-0 bottom-0 h-[42%] opacity-60"
           style={{
-            opacity: 0.24,
+            backgroundImage: `radial-gradient(${accentHex}44 1.15px, transparent 1.3px)`,
+            backgroundSize: '11px 11px',
             WebkitMaskImage:
-              'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 48%, transparent 100%)',
+              'linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 100%)',
             maskImage:
-              'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 48%, transparent 100%)',
+              'linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 100%)',
           }}
-        >
-          <img
-            src={HALFTONE_TEXTURE_URL}
-            alt=""
-            className="halftone-art-img"
-            style={{ transform: 'scale(1.06) rotate(176deg)' }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(90deg, #1c6b24 0%, ${accentHex} 48%, #268230 100%)`,
-              mixBlendMode: 'multiply',
-            }}
-          />
-        </div>
+        />
 
-        {/* Layer 3: Precision micro pixel grid across the far left/right stage shoulders */}
+        {/* Precision micro pixel grid across the outer stage shoulders */}
         <div
-          className="pixel-matrix-band absolute inset-0"
+          className="pixel-matrix-band absolute inset-0 opacity-50"
           style={{
-            opacity: 0.55,
             WebkitMaskImage:
               'radial-gradient(ellipse 64% 68% at 50% 42%, transparent 32%, black 88%)',
             maskImage:
@@ -86,15 +59,15 @@ export function HalftoneBackdrop({
           }}
         />
 
-        {/* Layer 4: Optical deep focus spotlight well — keeps eyes locked onto the center hero poster */}
+        {/* Deep focus spotlight well keeping eyes locked on center hero */}
         <div
           className="absolute inset-0"
           style={{
-            background: `radial-gradient(ellipse 46% 52% at 50% 37%, ${accentHex}22 0%, rgba(3,11,4,0.14) 48%, rgba(3,11,4,0.78) 88%, var(--bg-canvas) 100%)`,
+            background: `radial-gradient(ellipse 46% 52% at 50% 37%, ${accentHex}24 0%, rgba(3,11,4,0.14) 48%, rgba(3,11,4,0.78) 88%, var(--bg-canvas) 100%)`,
           }}
         />
 
-        {/* Bottom calm fade into the catalog canvas */}
+        {/* Calm lower transition into catalog canvas */}
         <div
           className="absolute inset-x-0 bottom-0 h-24"
           style={{
@@ -113,29 +86,13 @@ export function HalftoneBackdrop({
         className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       >
         <div
-          className="halftone-art-layer absolute inset-0"
+          className="absolute inset-0 opacity-70"
           style={{
-            opacity: 0.26,
-            WebkitMaskImage:
-              'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 28%, rgba(0,0,0,0.95) 68%, transparent 100%)',
-            maskImage:
-              'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 28%, rgba(0,0,0,0.95) 68%, transparent 100%)',
+            backgroundImage: `radial-gradient(${accentHex}45 1.1px, transparent 1.25px), radial-gradient(rgba(61, 168, 70, 0.34) 0.9px, transparent 1px)`,
+            backgroundSize: '14px 14px, 9px 9px',
+            backgroundPosition: '0 0, 4px 5px',
           }}
-        >
-          <img
-            src={HALFTONE_TEXTURE_URL}
-            alt=""
-            className="halftone-art-img"
-            style={{ transform: 'rotate(8deg) scale(1.15)' }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(90deg, #1b6923 0%, ${accentHex} 55%, #16591e 100%)`,
-              mixBlendMode: 'multiply',
-            }}
-          />
-        </div>
+        />
         <div className="pixel-matrix-band absolute inset-0 opacity-45" />
       </div>
     );
@@ -148,29 +105,17 @@ export function HalftoneBackdrop({
         className={`pointer-events-none absolute right-0 top-0 h-[340px] w-[72%] max-w-[780px] overflow-hidden ${className}`}
       >
         <div
-          className="halftone-art-layer absolute inset-0"
+          className="absolute inset-0 opacity-75"
           style={{
-            opacity: 0.28,
+            backgroundImage: `radial-gradient(${accentHex}48 1.25px, transparent 1.35px), radial-gradient(rgba(45, 158, 56, 0.36) 1px, transparent 1.15px)`,
+            backgroundSize: '16px 16px, 10px 10px',
+            backgroundPosition: '0 0, 5px 5px',
             WebkitMaskImage:
               'radial-gradient(ellipse 80% 80% at 88% 12%, black 0%, rgba(0,0,0,0.45) 55%, transparent 92%)',
             maskImage:
               'radial-gradient(ellipse 80% 80% at 88% 12%, black 0%, rgba(0,0,0,0.45) 55%, transparent 92%)',
           }}
-        >
-          <img
-            src={HALFTONE_TEXTURE_URL}
-            alt=""
-            className="halftone-art-img"
-            style={{ transform: 'scale(1.08) rotate(-4deg)' }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(135deg, #258730 0%, ${accentHex} 88%)`,
-              mixBlendMode: 'multiply',
-            }}
-          />
-        </div>
+        />
       </div>
     );
   }
@@ -182,23 +127,16 @@ export function HalftoneBackdrop({
         className={`pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] ${className}`}
       >
         <div
-          className="halftone-art-layer absolute -right-4 -top-4 h-[135%] w-[85%] opacity-15 transition-opacity duration-300 group-hover:opacity-35"
+          className="halftone-dots-surface absolute -right-4 -top-4 h-[135%] w-[85%] opacity-45 transition-opacity duration-300 group-hover:opacity-75"
           style={{
+            backgroundImage: `radial-gradient(${accentHex}40 1.05px, transparent 1.2px)`,
+            backgroundSize: '11px 11px',
             WebkitMaskImage:
               'radial-gradient(ellipse 75% 75% at 90% 10%, black 0%, transparent 80%)',
             maskImage:
               'radial-gradient(ellipse 75% 75% at 90% 10%, black 0%, transparent 80%)',
           }}
-        >
-          <img src={HALFTONE_TEXTURE_URL} alt="" className="halftone-art-img" />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(135deg, #2b9436 0%, ${accentHex} 100%)`,
-              mixBlendMode: 'multiply',
-            }}
-          />
-        </div>
+        />
       </div>
     );
   }
@@ -209,36 +147,23 @@ export function HalftoneBackdrop({
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
     >
       <div
-        className="halftone-art-layer absolute inset-0"
+        className="absolute inset-0 opacity-50"
         style={{
-          opacity: 0.16,
+          backgroundImage: `radial-gradient(${accentHex}38 1px, transparent 1.2px)`,
+          backgroundSize: '14px 14px',
           WebkitMaskImage:
             'radial-gradient(ellipse 82% 72% at 50% 50%, transparent 25%, black 88%)',
           maskImage:
             'radial-gradient(ellipse 82% 72% at 50% 50%, transparent 25%, black 88%)',
         }}
-      >
-        <img
-          src={HALFTONE_TEXTURE_URL}
-          alt=""
-          className="halftone-art-img"
-          style={{ transform: 'scale(1.06)' }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `linear-gradient(125deg, #1b6923 0%, ${accentHex} 75%)`,
-            mixBlendMode: 'multiply',
-          }}
-        />
-      </div>
+      />
     </div>
   );
 }
 
 /**
  * Tactile stepped pixel-dither horizon rule separating the hero stage from the
- * catalog rails beneath — gives unmistakable architectural separation.
+ * catalog rails beneath.
  */
 export function PixelDivider({ className = '' }: { className?: string }) {
   return (

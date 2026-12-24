@@ -96,21 +96,22 @@ export function FootballThumbArt({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-xl ring-1 ring-white/[0.1] ${className}`}
+      className={`gpu-card relative overflow-hidden rounded-xl bg-[#0c1e0e] ring-1 ring-white/[0.1] ${className}`}
       style={{ background: palette.bg }}
     >
       {/* Ambient palette glow */}
       <div className="pointer-events-none absolute inset-0" style={{ background: palette.glow }} />
 
-      {/* Halftone dot matrix wash reusing attached texture */}
-      <div className="halftone-art-layer pointer-events-none absolute inset-0 opacity-30">
-        <img
-          src="/assets/aistudio/0733355ca97b5e38f3263fe87bd76395_bf5af796.jpg"
-          alt=""
-          className="halftone-art-img"
-          loading="lazy"
-        />
-      </div>
+      {/* Crisp zero-stall CSS halftone dot wash */}
+      <div
+        aria-hidden="true"
+        className="halftone-dots-dense pointer-events-none absolute inset-0 opacity-75"
+      />
+      {/* Shimmer skeleton veil surfaced only during ultra-fast scroll flings */}
+      <div
+        aria-hidden="true"
+        className="fast-scroll-veil absolute inset-0 z-20 overflow-hidden rounded-[inherit]"
+      />
 
       {/* Crisp geometric pitch / stadium SVG overlay */}
       <svg

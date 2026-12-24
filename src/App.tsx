@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Bookmark } from 'lucide-react';
 import {
   CATALOG,
@@ -24,6 +24,11 @@ import {
   type FootballVideo,
 } from './data/football';
 import { countLiveMatchesForDay } from './utils/football';
+import { computeDockHidden, isFastScrollVelocity } from './utils/scroll';
+import {
+  ScrollSkeletonView,
+  type SkeletonVariant,
+} from './components/ScrollSkeletonView';
 import { ContentRail } from './components/ContentRail';
 import { DetailSheet } from './components/DetailSheet';
 import {
@@ -117,6 +122,31 @@ export default function App() {
   const [utilityPanel, setUtilityPanel] = useState<UtilityPanel>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [hintMessage, setHintMessage] = useState<string | null>(null);
+  const [dockHidden, setDockHidden] = useState(false);
+  const [isFastScrolling, setIsFastScrolling] = useState(false);
+  const [transitionSkeleton, setTransitionSkeleton] =
+    useState<SkeletonVariant | null>(null);
+
+  const lastScrollYRef = useRef(0);
+  const lastScrollTimeRef = useRef(0);
+  const dockHiddenRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const fastScrollTimerRef = useRef<number | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+
+  const triggerSkeletonTransition = useCallback((variant: SkeletonVariant) => {
+    setDockHidden(false);
+    dockHiddenRef.current = false;
+    setIsFastScrolling(false);
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+    setTransitionSkeleton(variant);
+    transitionTimerRef.current = window.setTimeout(() => {
+      setTransitionSkeleton(null);
+      transitionTimerRef.current = null;
+    }, 180);
+  }, []);
 
   const [watchlist, setWatchlist] = useState<string[]>(() =>
     readStoredList(STORAGE_KEYS.watchlist, INITIAL_WATCHLIST_IDS)
@@ -228,6 +258,94 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [hintMessage]);
 
+  // Passive scroll listener: hides floating dock when scrolling up through content,
+  // brings it back on downward scroll, and surfaces a shimmer veil on ultra-fast flings.
+  useEffect(() => {
+    const anyOverlayOpen = Boolean(
+      selectedTitle ||
+        playingTitle ||
+        utilityPanel ||
+        activeBroadcast ||
+        activeVideoId ||
+        allChannelsOpen
+    );
+
+    if (anyOverlayOpen) {
+      setDockHidden(false);
+      dockHiddenRef.current = false;
+      setIsFastScrolling(false);
+      return;
+    }
+
+    lastScrollYRef.current = window.scrollY;
+    lastScrollTimeRef.current = performance.now();
+
+    const onScroll = () => {
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        const now = performance.now();
+        const currentY = window.scrollY;
+        const prevY = lastScrollYRef.current;
+        const deltaY = currentY - prevY;
+        const deltaMs = now - lastScrollTimeRef.current;
+
+        const nextHidden = computeDockHidden({
+          prevY,
+          currentY,
+          currentlyHidden: dockHiddenRef.current,
+        });
+
+        if (nextHidden !== dockHiddenRef.current) {
+          dockHiddenRef.current = nextHidden;
+          setDockHidden(nextHidden);
+        }
+
+        if (isFastScrollVelocity(deltaY, deltaMs, 2100)) {
+          setIsFastScrolling(true);
+          if (fastScrollTimerRef.current !== null) {
+            window.clearTimeout(fastScrollTimerRef.current);
+          }
+          fastScrollTimerRef.current = window.setTimeout(() => {
+            setIsFastScrolling(false);
+            fastScrollTimerRef.current = null;
+          }, 190);
+        }
+
+        lastScrollYRef.current = currentY;
+        lastScrollTimeRef.current = now;
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (fastScrollTimerRef.current !== null) {
+        window.clearTimeout(fastScrollTimerRef.current);
+        fastScrollTimerRef.current = null;
+      }
+    };
+  }, [
+    selectedTitle,
+    playingTitle,
+    utilityPanel,
+    activeBroadcast,
+    activeVideoId,
+    allChannelsOpen,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
+
   // Escape closes topmost modal/drawer/player (TikTokVideoViewer & AllChannelsSheet handle their own Escape)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -313,8 +431,11 @@ export default function App() {
   };
 
   const handleTabChange = (tab: NavTab) => {
+    if (tab !== activeTab || appMode !== 'movies') {
+      triggerSkeletonTransition(tab === 'home' ? 'movies-home' : 'poster-grid');
+    }
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleFeedModeChange = (mode: FeedMode) => {
@@ -331,40 +452,60 @@ export default function App() {
   const handleSelectMoviesIcon = () => {
     setAppMode('movies');
     if (dockMode === 'movies') {
+      if (activeTab !== 'movies') triggerSkeletonTransition('poster-grid');
       setActiveTab('movies');
     } else {
+      triggerSkeletonTransition('movies-home');
       setDockMode('movies');
       setActiveTab('home');
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleSelectFootballIcon = () => {
+    if (appMode !== 'football' || footballTab !== 'home') {
+      triggerSkeletonTransition('football-home');
+    }
     setDockMode('football');
     setAppMode('football');
     setFootballTab('home');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleSelectHomeIcon = () => {
     // Clicking Home collapses the expanded dock back to the 3-icon hub (Movies · Home · Football)
     // and lands on the current section's Home screen.
     if (dockMode === 'football') {
+      if (footballTab !== 'home') triggerSkeletonTransition('football-home');
       setAppMode('football');
       setFootballTab('home');
     } else {
+      if (activeTab !== 'home' || appMode !== 'movies') {
+        triggerSkeletonTransition('movies-home');
+      }
       setAppMode('movies');
       setActiveTab('home');
     }
     setDockMode('hub');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setDockHidden(false);
+    dockHiddenRef.current = false;
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleFootballTabChange = (tab: FootballTab) => {
+    if (appMode !== 'football' || footballTab !== tab) {
+      triggerSkeletonTransition(
+        tab === 'tv'
+          ? 'football-tv'
+          : tab === 'matches'
+          ? 'football-matches'
+          : 'football-home'
+      );
+    }
     setDockMode('football');
     setAppMode('football');
     setFootballTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const activeHero = heroItems[heroIndex % heroItems.length];
@@ -374,8 +515,11 @@ export default function App() {
   );
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      {/* Subtle global analog 35mm film grain layer */}
+    <div
+      data-fast-scroll={isFastScrolling ? 'true' : 'false'}
+      className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+    >
+      {/* Ultra-light GPU-safe static micro-grain layer */}
       <div className="film-grain-layer" aria-hidden="true" />
 
       <Header
@@ -395,6 +539,10 @@ export default function App() {
       />
 
       <main className="pb-28 sm:pb-32">
+        {transitionSkeleton ? (
+          <ScrollSkeletonView variant={transitionSkeleton} />
+        ) : (
+        <>
         {/* FOOTBALL MODE */}
         {appMode === 'football' && (
           <>
@@ -794,6 +942,9 @@ export default function App() {
           </section>
         )}
 
+        </>
+        )}
+
         {/* Quiet minimalist colophon */}
         <footer className="mx-auto mt-10 w-full max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between border-t border-white/[0.06] pt-4 text-[11.5px] text-[#5e7160]">
@@ -817,7 +968,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Unified sliding glassmorphism navigation dock (3 buttons on open -> 6 smooth sliding slots) */}
+      {/* Unified sliding glassmorphism navigation dock (hides smoothly on scroll up, returns on scroll down) */}
       <GlassDock
         dockMode={dockMode}
         activeTab={activeTab}
@@ -829,6 +980,10 @@ export default function App() {
         onFootballTabChange={handleFootballTabChange}
         watchlistCount={watchlist.length}
         liveMatchCount={liveTodayCount}
+        hidden={
+          dockHidden ||
+          Boolean(activeBroadcast || playingTitle || activeVideoId || allChannelsOpen)
+        }
       />
 
       {/* Interactive overlays */}

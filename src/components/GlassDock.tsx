@@ -23,6 +23,7 @@ interface GlassDockProps {
   onFootballTabChange: (tab: FootballTab) => void;
   watchlistCount: number;
   liveMatchCount: number;
+  hidden?: boolean;
 }
 
 interface DualSlotProps {
@@ -121,6 +122,7 @@ export function GlassDock({
   onFootballTabChange,
   watchlistCount,
   liveMatchCount,
+  hidden = false,
 }: GlassDockProps) {
   const expanded = dockMode !== 'hub';
   const isFootball = dockMode === 'football';
@@ -132,10 +134,20 @@ export function GlassDock({
     (dockMode === 'football' && footballTab === 'home');
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-3.5 z-40 flex justify-center px-3 sm:bottom-5 sm:px-4">
+    <div
+      data-dock-hidden={hidden ? 'true' : 'false'}
+      aria-hidden={hidden}
+      className={`pointer-events-none fixed inset-x-0 bottom-3.5 z-40 flex justify-center px-3 transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-5 sm:px-4 ${
+        hidden
+          ? 'translate-y-[145%] scale-[0.94] opacity-0'
+          : 'translate-y-0 scale-100 opacity-100'
+      }`}
+    >
       <nav
         aria-label="Primary navigation"
-        className="glass-dock pointer-events-auto flex items-center rounded-full p-1.5 transition-[padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className={`glass-dock flex items-center rounded-full p-1.5 transition-[padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          hidden ? 'pointer-events-none' : 'pointer-events-auto'
+        }`}
       >
         {/* SLOT 0: Movies anchor (always far left) */}
         <button
